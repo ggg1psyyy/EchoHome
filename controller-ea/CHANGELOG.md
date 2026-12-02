@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.0.0-ea.9 (Early Access)
+
+Fleet settings save again on a new install, and the emOS update reaches the Echo Dot 3. It offers firmware v3.0.0-ea.8 and emOS v0.12-ea.2. The database is unchanged (still v33).
+
+### Fixed
+
+- **Fleet settings could not be saved on a new install** (409, "would delete 2 existing settings: sshAuthorizedKeys, sshEnabled"), since 3.0.0-ea.8. The first save also cleans the stored row, so an install already stuck recovers. Upgraded installs were not affected (EchoMuse #1294).
+- **An Echo's settings opened before the fleet settings had loaded** could show wrong values and refuse a save; the form now waits for them (EchoMuse #1296).
+- **The emOS update refused every Echo Dot 3**: a rebuilt image necessarily states a new ramdisk size on its command line, and that was read as a changed command line. Only that size may differ now; everything else is still compared exactly (EchoMuse #1283).
+
+All three by Wil Bowes. CI now saves settings in the browser and on databases built by earlier EchoHome releases, which would have caught the first (EchoMuse #1295).
+
 ## 3.0.0-ea.8 (Early Access)
 
 SSH into an Echo running emOS, switched on per Echo. It offers firmware v3.0.0-ea.7 and emOS v0.12-ea.2. The database is unchanged (still v33).
