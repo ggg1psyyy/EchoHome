@@ -22,6 +22,13 @@ stopped.
   network: where mDNS does not cross your VLANs it is enough for the app and
   the setup tool to share one, as long as the app can reach the Echo on port
   6055. The setup tool keeps announcing an Echo while it is offline.
+- Or, from the app's 0.3.8, list the Echo under **Satellites by address**
+  on the app's Settings page: its IP address, or the host name it gives
+  DHCP (its label plus the last four characters of its serial,
+  `living-room-00lq`) where your router puts DHCP names in its DNS. The app
+  asks it once which satellite it is and follows it to a new address when
+  its lease moves, so across VLANs the setup tool no longer has to run for
+  the app to find it.
 
 ## Adding an Echo
 
