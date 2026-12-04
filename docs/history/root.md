@@ -277,6 +277,17 @@ The controller's own version is resolved by `controller/version.py` (env `EM_CON
 
 `device/tools/` contains standalone diagnostics (`capture_mics`, `bf_capture` + analysis scripts) for mapping the 9-channel mic array; they build inside the same compiler image.
 
+- 2026-12-04: a setup tool release with every firmware or emOS update. The
+  setup tool is meant to be stopped once the Echoes are set up, and only a
+  running one asks GitHub for firmware and emOS and raises the Home
+  Assistant notification (`em_ha_notify`, the 2026-11-20 compromise; update
+  entities on the Echo stay parked: it never goes online). Supervisor checks
+  a stopped app's own version every 3 hours, so a setup tool update is the
+  one signal that reaches the owner with nothing running. Every firmware
+  release so far had one; emOS (EchoMuse's) reaches EchoHome only with a
+  setup tool release that moves the emOS pin, as v0.12-ea.2 did with
+  3.0.0-ea.8. The owner made it the rule.
+
 ## Architecture
 
 ### Device → Controller protocol
