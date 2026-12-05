@@ -22,14 +22,14 @@ type recordingSpeaker struct {
 	abandoned []time.Time
 }
 
-func (r *recordingSpeaker) Init() error             { return nil }
-func (r *recordingSpeaker) PumpPeriod([]byte) error { return nil }
-func (r *recordingSpeaker) EndStream()              {}
-func (r *recordingSpeaker) Flush()                  {}
-func (r *recordingSpeaker) EndMusicStream()         {}
-func (r *recordingSpeaker) FlushMusic()             {}
-func (r *recordingSpeaker) SetDuck(float64)         {}
-func (r *recordingSpeaker) Close()                  {}
+func (r *recordingSpeaker) Init() error               { return nil }
+func (r *recordingSpeaker) PumpPeriod([]byte) error   { return nil }
+func (r *recordingSpeaker) EndStream()                {}
+func (r *recordingSpeaker) Flush()                    {}
+func (r *recordingSpeaker) EndMusicStream()           {}
+func (r *recordingSpeaker) FlushMusic() time.Duration { return 0 }
+func (r *recordingSpeaker) SetDuck(float64)           {}
+func (r *recordingSpeaker) Close()                    {}
 func (r *recordingSpeaker) PumpMusic(b []byte) error {
 	r.mu.Lock()
 	r.music++

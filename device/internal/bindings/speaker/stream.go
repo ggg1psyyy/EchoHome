@@ -236,7 +236,7 @@ func (s *audioStream) abandonIdleSince(linkLost time.Time) bool {
 //
 // eosPending is set so the drain the pump loop is about to see is accounted
 // as an end of stream rather than an underrun.
-func (s *audioStream) flush() {
+func (s *audioStream) flush() (periods int) {
 	s.mu.Lock()
 	if s.active {
 		s.discarding = true
@@ -246,8 +246,9 @@ func (s *audioStream) flush() {
 	for {
 		select {
 		case <-s.ch:
+			periods++
 		default:
-			return
+			return periods
 		}
 	}
 }

@@ -23,7 +23,8 @@ type Speaker interface {
 	// FlushMusic is for the user genuinely stopping or pausing. A voice turn
 	// must duck instead — flushing throws away the buffered audio that makes
 	// ducking instant, and on a non-seekable stream it cannot be recovered.
-	FlushMusic()
+	// It returns how much it dropped, counted as it drained.
+	FlushMusic() time.Duration
 	// SetDuck sets music attenuation in dB while voice plays (0 = none).
 	SetDuck(db float64)
 

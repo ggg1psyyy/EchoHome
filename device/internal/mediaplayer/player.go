@@ -43,7 +43,8 @@ func (s State) String() string {
 type Output interface {
 	PumpMusic(period []byte) error
 	EndMusicStream()
-	FlushMusic()
+	// FlushMusic drops the queued music and says how much it dropped.
+	FlushMusic() time.Duration
 	// MusicLead is how much music is queued and not yet played.
 	MusicLead() time.Duration
 	PumpVoice(period []byte) error
@@ -391,9 +392,10 @@ func (s *session) pause() {
 	s.open = false
 	s.mu.Unlock()
 	out := s.p.Out
-	queued := out.MusicLead()
-	silence(out, open, queued)
-	back := int(queued.Seconds()*rate+0.5) * 2
+	// Rewound by what the flush dropped, not by MusicLead read before it: a
+	// period the speaker took in between was heard, and would play twice.
+	dropped := silence(out, open, out.MusicLead())
+	back := int(dropped.Seconds()*rate+0.5) * 2
 	s.mu.Lock()
 	s.pos -= min(back, s.pos)
 	s.mu.Unlock()
@@ -432,14 +434,16 @@ func (s *session) stop() {
 // and ended (the end clears the discard the flush arms, so the next stream
 // plays); an ended one with periods still queued is only flushed (the drain
 // is its end); nothing queued and nothing open, nothing is done.
-func silence(out Output, open bool, queued time.Duration) {
+// silence flushes the music plane and returns what the flush dropped.
+func silence(out Output, open bool, queued time.Duration) (dropped time.Duration) {
 	switch {
 	case open:
-		out.FlushMusic()
+		dropped = out.FlushMusic()
 		out.EndMusicStream()
 	case queued > 0:
-		out.FlushMusic()
+		dropped = out.FlushMusic()
 	}
+	return dropped
 }
 
 func (s *session) finish(why error) {

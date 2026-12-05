@@ -31,6 +31,9 @@ type plane struct {
 	onDrained  func()
 	ended      bool
 	lastTake   time.Time
+	// afterLead, if set, runs once right after a lead() read: the real
+	// speaker's playback loop taking a period between it and a flush.
+	afterLead func()
 }
 
 func (pl *plane) pump(p []byte) error {
@@ -45,7 +48,7 @@ func (pl *plane) pump(p []byte) error {
 	return nil
 }
 
-func (pl *plane) flush() {
+func (pl *plane) flush() time.Duration {
 	pl.mu.Lock()
 	defer pl.mu.Unlock()
 	if !pl.active && len(pl.q) == 0 {
@@ -54,7 +57,9 @@ func (pl *plane) flush() {
 	if pl.active {
 		pl.discarding = true
 	}
+	dropped := time.Duration(len(pl.q)) * 2048 * time.Second / rate
 	pl.q = nil
+	return dropped
 }
 
 func (pl *plane) end() {
@@ -90,19 +95,25 @@ func (pl *plane) tick() {
 
 func (pl *plane) lead() time.Duration {
 	pl.mu.Lock()
-	defer pl.mu.Unlock()
-	return time.Duration(len(pl.q)) * 2048 * time.Second / rate
+	d := time.Duration(len(pl.q)) * 2048 * time.Second / rate
+	after := pl.afterLead
+	pl.afterLead = nil
+	pl.mu.Unlock()
+	if after != nil {
+		after()
+	}
+	return d
 }
 
 type fakeOut struct{ music, voice plane }
 
-func (f *fakeOut) PumpMusic(p []byte) error { return f.music.pump(p) }
-func (f *fakeOut) EndMusicStream()          { f.music.end() }
-func (f *fakeOut) FlushMusic()              { f.music.flush() }
-func (f *fakeOut) MusicLead() time.Duration { return f.music.lead() }
-func (f *fakeOut) PumpVoice(p []byte) error { return f.voice.pump(p) }
-func (f *fakeOut) EndVoice()                { f.voice.end() }
-func (f *fakeOut) FlushVoice()              { f.voice.flush() }
+func (f *fakeOut) PumpMusic(p []byte) error  { return f.music.pump(p) }
+func (f *fakeOut) EndMusicStream()           { f.music.end() }
+func (f *fakeOut) FlushMusic() time.Duration { return f.music.flush() }
+func (f *fakeOut) MusicLead() time.Duration  { return f.music.lead() }
+func (f *fakeOut) PumpVoice(p []byte) error  { return f.voice.pump(p) }
+func (f *fakeOut) EndVoice()                 { f.voice.end() }
+func (f *fakeOut) FlushVoice()               { f.voice.flush() }
 func (f *fakeOut) VoiceSoundingUntil() time.Time {
 	f.voice.mu.Lock()
 	defer f.voice.mu.Unlock()
@@ -256,6 +267,38 @@ func TestPausedAndResumedNothingIsLostOrRepeated(t *testing.T) {
 		}
 		p.Resume()
 	}
+	waitFor(t, "idle", func() bool { return p.State() == Idle })
+	if got := played(&out.music); !bytes.Equal(got, src) {
+		t.Fatalf("heard %d bytes, the song is %d; first difference at %d", len(got), len(src), firstDiff(got, src))
+	}
+	noBrokenRules(t, out)
+}
+
+// A period the speaker takes between the pause's MusicLead read and its
+// flush was heard: the rewind is by what the flush dropped, so it is not
+// played again (CI, 2026-12-05: 4096 bytes heard twice). The hook fires on
+// the next lead() read; the pump loop's own poll can take it first, so a run
+// may pass without the overlap, but none can fail falsely (fails without the
+// fix on every local run).
+func TestAPeriodTakenDuringThePauseIsNotPlayedAgain(t *testing.T) {
+	src := pcm(120, 11)
+	base := serve(t, map[string][]byte{"/a.wav": wav(src, 0xFFFFFFFF, wireFmt())})
+	out := &fakeOut{}
+	st := &states{}
+	p := &Player{Out: out, Fetch: fetch, OnState: st.add, TargetLead: 300 * time.Millisecond}
+	t.Cleanup(p.Stop)
+	p.Play(base + "/a.wav")
+	waitFor(t, "a lead queued", func() bool { return out.MusicLead() >= 300*time.Millisecond })
+	out.music.tick() // one period heard before the pause
+	out.music.mu.Lock()
+	out.music.afterLead = out.music.tick // and one more while it pauses
+	out.music.mu.Unlock()
+	p.Pause()
+	if got := len(played(&out.music)); got != 2*PeriodBytes {
+		t.Fatalf("heard %d bytes before the flush, want two periods", got)
+	}
+	out.run(t)
+	p.Resume()
 	waitFor(t, "idle", func() bool { return p.State() == Idle })
 	if got := played(&out.music); !bytes.Equal(got, src) {
 		t.Fatalf("heard %d bytes, the song is %d; first difference at %d", len(got), len(src), firstDiff(got, src))

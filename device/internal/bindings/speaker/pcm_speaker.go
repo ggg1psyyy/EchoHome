@@ -975,7 +975,13 @@ func (p *PcmSpeaker) Flush() { p.voice.flush() }
 // is the whole point of holding the two planes apart. Flushing here would
 // throw away the buffered audio that makes ducking instant, and on a
 // non-seekable stream that audio cannot be recovered.
-func (p *PcmSpeaker) FlushMusic() { p.music.flush() }
+//
+// It returns how much it dropped: counted as it drains, so a period the
+// playback loop took after a MusicLead read is not in it (the media
+// player's pause rewinds by exactly this).
+func (p *PcmSpeaker) FlushMusic() time.Duration {
+	return time.Duration(p.music.flush()) * periodSize * time.Second / 48000
+}
 
 // SetVolume sets the playback volume as a device level (0..127, 0.5dB per
 // step, unity at 127). Takes effect from the next period, ramped across it.

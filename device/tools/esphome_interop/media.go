@@ -32,7 +32,13 @@ func (f *fastOut) PumpMusic(b []byte) error {
 	return nil
 }
 func (f *fastOut) EndMusicStream() {}
-func (f *fastOut) FlushMusic()     { f.mu.Lock(); f.music = nil; f.mu.Unlock() }
+func (f *fastOut) FlushMusic() time.Duration {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	d := time.Duration(len(f.music)) * 2048 * time.Second / 48000
+	f.music = nil
+	return d
+}
 func (f *fastOut) MusicLead() time.Duration {
 	f.mu.Lock()
 	defer f.mu.Unlock()
