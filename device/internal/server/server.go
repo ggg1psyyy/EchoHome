@@ -125,8 +125,12 @@ func NewServer(buttonController buttons.Controller, microphone mic.Microphone, s
 			server.mute.RestoreSoft()
 		}
 	}
+	latchMuted := internalLed.PrivacyLatch() && server.mute.restoreFromLatch()
 	server.mute.persist = func() {
 		saveDeviceState(statePath, deviceState{Muted: server.mute.HardMuted(), SoftMuted: server.mute.SoftMuted()})
+	}
+	if latchMuted {
+		server.mute.persist()
 	}
 
 	go func() {
@@ -167,8 +171,13 @@ func NewServer(buttonController buttons.Controller, microphone mic.Microphone, s
 		if server.mute.HardMuted() {
 			setMuteButtonLED(true)
 		}
-		// Amazon's privacy driver boots unmuted whatever we restored.
-		server.mute.reconcilePrivacySoon()
+		// amz_privacy boots unmuted whatever we restored; gpio-privacy may
+		// have changed while we were not running.
+		if internalLed.PrivacyLatch() {
+			go server.mute.monitorLatch()
+		} else {
+			server.mute.reconcilePrivacySoon()
+		}
 	}()
 
 	return server
@@ -271,6 +280,10 @@ func (s *Server) SetVolumeChangeCallback(cb func(level int)) {
 
 // MuteToggle toggles mic mute state — called by button handler.
 func (s *Server) MuteToggle() {
+	if internalLed.PrivacyLatch() {
+		s.mute.syncLatch(true) // the event reports a change, not a press
+		return
+	}
 	s.mute.Toggle()
 }
 

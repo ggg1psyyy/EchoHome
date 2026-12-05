@@ -26,6 +26,10 @@ type muteController struct {
 	// ringOff: the red ring is not shown while muted (the mute ring
 	// setting), honoured only where the mute button lights itself.
 	ringOff bool
+	// latch follows the hardware privacy latch (gpio-privacy boards only,
+	// privacy_latch.go).
+	latch latchSync
+
 	ledCtrl func() led.Controller
 	// dotMuted is set externally to block dot button events while muted
 	onMuteChange func(muted bool)

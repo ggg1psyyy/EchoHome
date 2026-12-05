@@ -1358,6 +1358,22 @@ Volume persists through reboots **controller-side**: every device `volume_state`
 
 ## LED ring
 
+- **2026-12-02, Dot 3 mute follows the privacy latch (EchoMuse #1300, measured there on 41C8).** Before the fix
+  (v2.20.0-ea.3), presses about 0.17 s apart left the ring and the button LED
+  opposite until a reboot: the gpio-privacy driver merges flips into one
+  `KEY_MUTE`, and we toggled per event. On the fix build (20261130-0751-dev):
+  6 slow presses, 5 double-taps, and runs of 3 and 4 quick presses all kept
+  `state` and `state.json` in agreement, the saved mute following within
+  ~0.25 s. A mute press raised the gpio-privacy interrupt count by 3 to 5, an
+  unmute by 1. **Presses faster than about 0.2 s are partly dropped by the
+  hardware**: three quick presses flipped the latch only twice (muted for
+  0.2 s), so neither LED showed anything; a deliberate press mutes. Wake word
+  ignored while muted, answered unmuted. Restart, reboot and power-cut checks
+  not yet done.
+
+## LED priority system
+
+
 Turn-state ring colours (listening ring, thinking spinner) come from **LED scenes** (`em_scenes.py`), configurable per device (`ledScene` + custom colours). Firmware with the `led_anim` capability (v2.9+) **animates locally**: the controller sends one `led_anim` message per state change ({pattern: solid|spin|rotate|pulse|meter|off, colors, periodMs, ttlSec}) and the device renders frames on its own ticker (`internal/server/animator.go`) — controller/WiFi jitter can't judder the ring. `meter` throbs with the live speaker RMS (tapped at the ALSA write, so it tracks audible audio, not the ~5.5s-ahead send) — measured on the **voice plane only, before the music mix**, unlike the AEC far-end tap which deliberately sees the mixed output; a meter fed the mix throbs to the music bed before the response has started; its response curve is config-tunable (`meter*` keys → `AnimSpec` pointer fields → `resolveMeter`, which clamps independently of the dashboard ranges) because it is a taste parameter that needs iterating in a real room, not a firmware OTA per pass. `ttlSec` is bounded per phase — 30s listening, 135s spinner (**coupled to `_fetch_tts_audio`'s 60s timeout ×2 attempts, since the spinner spans HA think time AND the fetch — move one and move the other**), and computed per response for `meter` via `em_scenes.meter_ttl` so a long TTS cannot self-clear mid-answer. Loss-resilience: newer spec or raw `leds` frame atomically replaces the animation (generation counter), and `ttlSec` is a dead-man that self-clears the ring if the controller dies mid-turn. Legacy firmware falls back to controller-streamed frames. Controller `leds` messages carry an explicit `listening: true` flag on listening-ring frames — the device's direction overlay keys off it (pre-scene firmware inferred "listening" from an all-green ring, which breaks for any other scene; the heuristic remains as fallback for old controllers). The direction overlay brightens the base ring colour instead of painting green. Mute ring (red) and volume arc (cyan) are device-local and scene-independent by design.
 
 Turn *outcomes* are distinguished by rhythm, not colour (red/orange/cyan are taken by mute/link/volume): `no_speech` gets one slow throb, `no_tts`/`tts_error`/`timeout` fast blinks, everything else ends silently. Both ride the existing `pulse` pattern with a 1s TTL so they retire on the device's own ticker — no follow-up message to lose. Driven by `device.last_turn_outcome` (set in `em_esphome._persist_turn` **and in `_record_dropped_turn`**, consumed once by `_leds_turn_end`).

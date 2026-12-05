@@ -227,7 +227,12 @@ controller, `led_anim` scenes animate locally (`internal/server/animator.go`);
 a controller "off" is idle while the satellite runs. Mute red and the volume
 arc are device-local. The link-state rings (orange pulse no controller,
 orange alternating refused, white pending) still show while a controller is
-expected.
+expected. **Dot 3: the mute button flips a hardware latch** (`gpio-privacy`, `state`),
+reported as ONE `KEY_MUTE` 200 ms after the last change, so two quick presses
+are two flips and one event. **Our mute follows `state`**
+(`server/privacy_latch.go`), never a toggle per event; read at NewServer
+before the mic starts; the periodic check can only ever mute.
+
 
 ## Where the serial comes from
 
