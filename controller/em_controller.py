@@ -46,6 +46,7 @@ from version import VERSION as CONTROLLER_VERSION
 import em_ha_notify
 import em_releases
 import em_state
+import em_shellplane
 import em_auth as auth
 import em_api as api
 import em_pki
@@ -1648,14 +1649,15 @@ async def handle_shell(ws: WebSocketServerProtocol, path: str, secure: bool = Fa
     log.info(f"[shell] Device connected: {device_id} (pty={pty_mode})")
 
     done_future  = em_state.shell_pending.get(device_id)
-    dashboard_ws = em_state.shell_dashboard.get(device_id)
+    terminal     = em_state.shell_dashboard.get(device_id)
+    mode         = em_shellplane.route(done_future, terminal)
 
-    if done_future is None or done_future.done():
+    if mode == em_shellplane.NONE:
         log.warning(f"[shell] No pending shell request for {device_id} — closing")
         await ws.close()
         return
 
-    if dashboard_ws is None:
+    if mode == em_shellplane.PROGRAMMATIC:
         log.info(f"[shell] Programmatic session: {device_id}")
         done_future.set_result(ws)
         try:
@@ -1666,6 +1668,8 @@ async def handle_shell(ws: WebSocketServerProtocol, path: str, secure: bool = Fa
         return
 
     log.info(f"[shell] Proxying: {device_id}")
+    dashboard_ws = terminal.ws
+    terminal.dialled.set()
 
     # Tell the dashboard which mode the device established before any
     # shell bytes flow: PTY sessions use framed input (0x00 stdin /

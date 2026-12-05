@@ -228,6 +228,7 @@ Board notes (radar #1017, donut) are in `docs/history/controller.md`.
 | `em_device_config.py`, `em_config_types.py`, `em_config_sections.py` | Pushes, types, scoping, `RETIRED` |
 | `em_boards.py` | Board → HA model. **Biscuit's model string never changes** |
 | `em_dbwriter.py` | **No coroutine calls `db.*`** (`tests/test_db_off_loop.py`) |
+| `em_shellplane.py` | Whose shell connection the Echo just opened (`route`): the terminal's only when the pending request IS its own future, never because a terminal entry exists. A transfer refuses while a terminal is open; a terminal whose Echo never dials gives up after `TERMINAL_DIAL_TIMEOUT_S` (`tests/test_shell_terminal.py`) |
 | `em_tasks.py` | **No discarded `create_task`** (`tests/test_tasks.py`) |
 | `em_eq.py`, `em_mbc.py`, `em_limiter.py`, `em_volume.py` | The Python references for the firmware's output chain and volume law (`tests/test_outchain_vectors.py`) |
 
