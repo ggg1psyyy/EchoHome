@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.0-ea.10 (Early Access)
+
+A firmware update no longer fails beside an open terminal, and fleet settings say which Echoes keep their own. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v33).
+
+### Fixed
+
+- **A firmware update to an Echo with its terminal open, or once left open, failed** ("'NoneType' object has no attribute 'send'"), and an abandoned terminal made every later update to that Echo fail until the setup tool restarted. An update now refuses, saying why, while a terminal is open; a terminal whose Echo never connects gives up after 15 seconds (EchoMuse #896).
+
+### Improved
+
+- **Fleet settings name the Echoes a change will not reach**: beside a section an Echo keeps its own settings for ("Kitchen has its own settings"), and after a save ("Not changed on Kitchen: own settings") (EchoMuse #1315).
+
+Both by Wil Bowes.
+
 ## 3.0.0-ea.9 (Early Access)
 
 Fleet settings save again on a new install, and the emOS update reaches the Echo Dot 3. It offers firmware v3.0.0-ea.8 and emOS v0.12-ea.2. The database is unchanged (still v33).
