@@ -1131,7 +1131,7 @@ function Shell({ deviceId, token, height = 320 }) {
 // device drops off while it switches, and the outcome arrives as a
 // device_update event carrying device.wifi.{pending,last_result}.
 
-function ConnectivityTab({ device, row }) {
+function ConnectivityTab({ device, row, isAdmin }) {
   const [networks, setNetworks]   = useState(null);   // null = never scanned
   const [scanning, setScanning]   = useState(false);
   const [scanError, setScanError] = useState('');
@@ -1224,6 +1224,7 @@ function ConnectivityTab({ device, row }) {
           {!s && <div style={{ fontFamily:mono, fontSize:'var(--fs-xs)', color:'var(--muted)', marginTop:'var(--space-4)' }}>waiting for device stats…</div>}
         </Panel>
 
+        {isAdmin ? (
         <Panel label="Visible networks">
           <div style={{ display:'flex', alignItems:'center', gap:'var(--space-5)', marginBottom:'var(--space-4)' }}>
             <Pill small disabled={scanning || !device.connected || busy} onClick={doScan}>
@@ -1248,8 +1249,16 @@ function ConnectivityTab({ device, row }) {
             </div>
           )}
         </Panel>
+        ) : (
+          /* The scan and switch routes are admin-only (em_routes_devices),
+             so a non-admin sees why instead of buttons the server refuses. */
+          <Panel label="Change network">
+            <div style={{ fontFamily:mono, fontSize:'var(--fs-sm)', color:'var(--muted)' }}>Changing this Echo's WiFi needs an admin account.</div>
+          </Panel>
+        )}
       </div>
 
+      {isAdmin && (
       <Panel label="Change network">
         <div style={{ fontFamily:mono, fontSize:'var(--fs-sm)', color:'var(--muted)', marginBottom:'var(--space-6)' }}>
           The device applies the change itself and rolls back automatically if the new network doesn't
@@ -1291,6 +1300,7 @@ function ConnectivityTab({ device, row }) {
           <div style={{ fontFamily:mono, fontSize:'var(--fs-sm)', color:'var(--warn)', marginTop:'var(--space-4)' }}>Device offline — connect it before changing networks.</div>
         )}
       </Panel>
+      )}
     </div>
   );
 }
@@ -1630,6 +1640,8 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
   }
 
   async function doRollback() {
+    const name = device.label || device.device_id;
+    if (!confirm(`Roll ${name} back to ${device.firmware_previous}?\n\nThe Echo restarts on that version and is offline for about a minute.`)) return;
     setPushing(true); setPushLog([`Rolling back to ${device.firmware_previous}…`]);
     try {
       await API.post(`/api/devices/${device.device_id}/rollback`, {});
@@ -1936,7 +1948,7 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
                         in the row that describes its link rather than a new one. */}
                     {row('Link',
                          linkRow.refused
-                           ? <span title="Remove this Echo and approve it again to pair it.">{linkRow.label}</span>
+                           ? <span title="Hold the Echo's action button for 7 s, then select Approve pairing below. Delete it and approve it again only if no prompt appears.">{linkRow.label}</span>
                            : linkRow.label,
                          linkRow.color)}
                     {/* The eMMC's own wear report and how the current boot
@@ -2069,7 +2081,7 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
               {/* Network (WiFi) — always per-device, kept above and visually
                   separate from the fleet-inheritable config below. */}
               <div style={{ paddingBottom: 'var(--space-12)', marginBottom: 'var(--space-12)', borderBottom: '1px solid var(--line, var(--track))' }}>
-                <ConnectivityTab device={device} row={row}/>
+                <ConnectivityTab device={device} row={row} isAdmin={isAdmin}/>
               </div>
 
               {/* Scoping summary. Each section below carries its own
@@ -2217,6 +2229,9 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
                     <span style={{ fontFamily:"var(--font-mono)", fontSize:'var(--fs-sm)', color:'var(--muted)' }}>
                       {device.unsupported}
                     </span>
+                  )}
+                  {needsUpdate && !device.connected && (
+                    <span style={{ fontSize:'var(--fs-sm)', color:'var(--warn)' }}>Echo offline — connect it to update.</span>
                   )}
                   {device.firmware_previous && (
                     <Pill disabled={!device.connected || pushing} onClick={doRollback}>
@@ -2390,7 +2405,7 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
           {/* LOGS */}
           {tab === 'logs' && (
             <div>
-              <div style={{ fontFamily: "var(--font-mono)", fontSize: 'var(--fs-xs)', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-heading)', marginBottom: 'var(--space-8)' }}>Device logs</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 'var(--fs-xs)', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 'var(--tracking-heading)', marginBottom: 'var(--space-8)' }}>Device and controller logs</div>
               {logsLoading ? (
                 <div style={{ fontFamily: "var(--font-mono)", fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>Loading…</div>
               ) : logs.length === 0 ? (
