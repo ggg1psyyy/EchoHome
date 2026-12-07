@@ -225,7 +225,10 @@ old migrations seeds today's defaults, so it is neither. CI's browser walk
 
 **Pipeline hygiene**: actions pinned by SHA, runners by release, base images
 by digest (`tests/test_workflow_pins.py`); workflows default to `permissions:
-contents: read`; release workflows refuse a tag that is not a version.
+contents: read`; release workflows refuse a tag that is not a version;
+**every file the controller image downloads is sha256-checked** (inline, or
+`controller/build-downloads.sha256`, which also refuses unlisted files;
+`tests/test_build_downloads.py`).
 
 **EchoMuse's new commits** are listed once a day in one issue labelled
 `echomuse-watch` (`echomuse-watch.yml`, `tools/echomuse_watch.py`): taken,

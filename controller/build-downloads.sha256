@@ -1,0 +1,13 @@
+# sha256 of every file the controller image downloads at build time, checked by
+# the Dockerfile right after the last download (sha256sum -c), which also
+# refuses a file here unlisted. A CDN can answer 200 with an error page
+# (EchoMuse #1325). Values are EchoMuse's, the same URLs and versions.
+# Changing a download means changing its line here.
+a6a7bbb33569f16aa3e18d71425e34d035fc89a0b7e8cba084f8855f91aa38f1  /app/static/vendor/addon-fit.js
+9964608a849396bd00c4bfd7034afe03486469dcf20b4f6b8cbdfdd310369951  /app/static/vendor/fonts/dm-mono-400.woff2
+e1896b13b2b1bb112fac2f9571bd6c40e118746e77a4511edbf43fbb41bf3e1e  /app/static/vendor/fonts/dm-mono-500.woff2
+9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543  /app/static/vendor/fonts/dm-sans.woff2
+21758ed084cd0e37e735722ee4f3957ea960628a29dfa6c3ce1a1d47a2d6e4f7  /app/static/vendor/react-dom.min.js
+4b4969fa4ef3594324da2c6d78ce8766fbbc2fd121fff395aedf997db0a99a06  /app/static/vendor/react.min.js
+f7f724aea2bb620a6482bfb8e4bdecfae1152b0c7facef55fbda61f3b6cfedb2  /app/static/vendor/xterm.css
+4196e242ef1cf4c2adead8d97f4a772a69576076f70b095e004b4abbb049e7bf  /app/static/vendor/xterm.js
