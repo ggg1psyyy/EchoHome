@@ -1,5 +1,23 @@
 # Changelog
 
+## 3.0.0-ea.11 (Early Access)
+
+Roll back asks first, the Refused hint points to pairing, and every file the image downloads is checked by sha256. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v33).
+
+### Fixed
+
+- **Roll back restarted the Echo on the old version at one click**; it now asks first, as the emOS update does (EchoMuse #1322).
+- **The Refused hint said to delete the Echo and approve it again**, which can change its Home Assistant entity IDs. It now says to hold the action button for 7 seconds and approve the pairing, and to delete only if no prompt appears (EchoMuse #1322).
+- **WiFi scan and switch showed for read-only users**, who could not use them; they now see why. An offline Echo with an update waiting says so beside the greyed-out button (EchoMuse #1322).
+
+### Improved
+
+- **Every file the image downloads at build time is checked by sha256** (the dashboard's scripts and fonts, and the esbuild that compiles it): a CDN can answer with an error page and a success status, and the build now fails instead of shipping it (EchoMuse #1333).
+- **The wizard says "Provision an Echo" and "unlocked Echo"**, as it serves the Echo 2nd gen and the Dot 3 too, and names the Echo 2nd gen's USB id (EchoMuse #1340).
+- **Updated:** cryptography 51.0.1, bcrypt 5.1.0 and the Python base image. The arm64 image is now built on an ARM runner instead of under emulation (EchoMuse #1337).
+
+All from EchoMuse, by Wil Bowes.
+
 ## 3.0.0-ea.10 (Early Access)
 
 A firmware update no longer fails beside an open terminal, and fleet settings say which Echoes keep their own. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v33).
