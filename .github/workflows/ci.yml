@@ -114,6 +114,7 @@ jobs:
           node controller/tests/wifi_scan.test.mjs
           node controller/tests/boot_target.test.mjs
           node controller/tests/escrow_restore.test.mjs
+          node controller/tests/wizard_pickers.test.mjs
           node controller/tests/sysread.test.mjs
           node controller/tests/wizard_log_class.test.mjs
           node controller/tests/wizard_mode.test.mjs
