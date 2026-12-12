@@ -3576,7 +3576,7 @@ function decideRestore(i) {
   if (verdict === 'foreign') {
     return { write: false, confirm: null,
       refuse: `That file was not escrowed from Echo ${dev}`
-        + (owner ? `; this controller escrowed it from Echo ${owner}.` : '.')
+        + (owner ? `; this setup tool escrowed it from Echo ${owner}.` : '.')
         + ` Nothing has been written. Choose the file whose name carries ${dev}.` + byHand };
   }
   if (i.fileShape && i.partShape && !sameBootShape(i.fileShape, i.partShape)) {
@@ -3586,7 +3586,7 @@ function decideRestore(i) {
         + 'Nothing has been written.' + byHand };
   }
   return { write: false, refuse: null,
-    confirm: `This controller has no record of escrowing that file from Echo ${dev || '(serial unreadable)'}`
+    confirm: `This setup tool has no record of escrowing that file from Echo ${dev || '(serial unreadable)'}`
       + (owner ? `. It escrowed the same bytes from Echo ${owner}, which is right for this `
                + 'Echo only if both are the same model on the same FireOS build' : '')
       + '. ' + (i.partShape ? 'Its header matches this Echo\'s boot partition. '
@@ -6315,13 +6315,19 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
   // The Echo's serial: the key em_escrow files an escrow under. TWRP sets
   // ro.serialno from the bootloader's androidboot.serialno; the cmdline is
   // read directly when it does not. null when none reads clean.
+  // Optional knowledge: a shell failure here gives null (unrecorded escrow, a
+  // restore that asks), never an escrow step that fails on the serial alone.
   async function _readSerial(c) {
-    for (const cmd of ['getprop ro.serialno', 'getprop ro.boot.serialno']) {
-      const s = ((await c.shell(cmd)) || '').trim();
-      if (_SERIAL_RE.test(s)) return s;
+    try {
+      for (const cmd of ['getprop ro.serialno', 'getprop ro.boot.serialno']) {
+        const s = ((await c.shell(cmd)) || '').trim();
+        if (_SERIAL_RE.test(s)) return s;
+      }
+      const m = ((await c.shell('cat /proc/cmdline')) || '').match(/androidboot\.serialno=([A-Za-z0-9]{6,32})/);
+      return m ? m[1] : null;
+    } catch (_) {
+      return null;
     }
-    const m = ((await c.shell('cat /proc/cmdline')) || '').match(/androidboot\.serialno=([A-Za-z0-9]{6,32})/);
-    return m ? m[1] : null;
   }
 
   // Tell the controller whose image was just escrowed (em_escrow). Never
@@ -6403,9 +6409,9 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
               body: JSON.stringify({ serial: deviceSerial, md5 }),
             });
             if (r.ok) check = await r.json();
-            else addLog(`The controller could not say whose file this is (HTTP ${r.status}).`, 'warn');
+            else addLog(`The setup tool could not say whose file this is (HTTP ${r.status}).`, 'warn');
           } catch (e) {
-            addLog(`The controller could not say whose file this is (${e.message}).`, 'warn');
+            addLog(`The setup tool could not say whose file this is (${e.message}).`, 'warn');
           }
         }
         if (!check || check.verdict === 'no_record') {

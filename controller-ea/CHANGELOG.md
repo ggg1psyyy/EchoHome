@@ -2,7 +2,7 @@
 
 ## 3.0.0-ea.11 (Early Access)
 
-Roll back asks first, the Refused hint points to pairing, and every file the image downloads is checked by sha256. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v33).
+Roll back asks first, the Refused hint points to pairing, and every file the image downloads is checked by sha256. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v34).
 
 ### Fixed
 
@@ -20,7 +20,7 @@ All from EchoMuse, by Wil Bowes.
 
 ## 3.0.0-ea.10 (Early Access)
 
-A firmware update no longer fails beside an open terminal, and fleet settings say which Echoes keep their own. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v33).
+A firmware update no longer fails beside an open terminal, and fleet settings say which Echoes keep their own. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v34).
 
 ### Fixed
 
@@ -34,7 +34,7 @@ Both by Wil Bowes.
 
 ## 3.0.0-ea.9 (Early Access)
 
-Fleet settings save again on a new install, and the emOS update reaches the Echo Dot 3. It offers firmware v3.0.0-ea.8 and emOS v0.12-ea.2. The database is unchanged (still v33).
+Fleet settings save again on a new install, and the emOS update reaches the Echo Dot 3. It offers firmware v3.0.0-ea.8 and emOS v0.12-ea.2. The database is unchanged (still v34).
 
 ### Fixed
 
@@ -46,7 +46,7 @@ All three by Wil Bowes. CI now saves settings in the browser and on databases bu
 
 ## 3.0.0-ea.8 (Early Access)
 
-SSH into an Echo running emOS, switched on per Echo. It offers firmware v3.0.0-ea.7 and emOS v0.12-ea.2. The database is unchanged (still v33).
+SSH into an Echo running emOS, switched on per Echo. It offers firmware v3.0.0-ea.7 and emOS v0.12-ea.2. The database is unchanged (still v34).
 
 ### New
 
@@ -54,7 +54,7 @@ SSH into an Echo running emOS, switched on per Echo. It offers firmware v3.0.0-e
 
 ## 3.0.0-ea.7 (Early Access)
 
-The Echo's shell opens again in a dashboard reached through Home Assistant's local address. It offers firmware v3.0.0-ea.6. The database is unchanged (still v33).
+The Echo's shell opens again in a dashboard reached through Home Assistant's local address. It offers firmware v3.0.0-ea.6. The database is unchanged (still v34).
 
 ### Fixed
 
@@ -62,7 +62,7 @@ The Echo's shell opens again in a dashboard reached through Home Assistant's loc
 
 ## 3.0.0-ea.6 (Early Access)
 
-The wizard's first step no longer hangs on a normally booted Echo, and the link to the Echoes uses the cipher a Dot 2 runs fastest. It offers firmware v3.0.0-ea.5. The database is unchanged (still v33).
+The wizard's first step no longer hangs on a normally booted Echo, and the link to the Echoes uses the cipher a Dot 2 runs fastest. It offers firmware v3.0.0-ea.5. The database is unchanged (still v34).
 
 ### Fixed
 
@@ -74,7 +74,7 @@ The wizard's first step no longer hangs on a normally booted Echo, and the link 
 
 ## 3.0.0-ea.5 (Early Access)
 
-While the setup tool runs, a Home Assistant notification says when an Echo has a firmware or emOS update. The database is unchanged (still v33).
+While the setup tool runs, a Home Assistant notification says when an Echo has a firmware or emOS update. The database is unchanged (still v34).
 
 **This version asks for access to Home Assistant's API** (`homeassistant_api`), used only to raise and clear that one notification.
 
@@ -84,7 +84,7 @@ While the setup tool runs, a Home Assistant notification says when an Echo has a
 
 ## 3.0.0-ea.4 (Early Access)
 
-The sidebar's icon is a puck, as an Echo Dot is, and the wizard's refusal of an amonet v1 partition table under a v2 unlock now says what owners tried and where to ask. It offers firmware v3.0.0-ea.4. The database is unchanged (still v33).
+The sidebar's icon is a puck, as an Echo Dot is, and the wizard's refusal of an amonet v1 partition table under a v2 unlock now says what owners tried and where to ask. It offers firmware v3.0.0-ea.4. The database is unchanged (still v34).
 
 ### Changed
 
@@ -93,7 +93,7 @@ The sidebar's icon is a puck, as an Echo Dot is, and the wizard's refusal of an 
 
 ## 3.0.0-ea.3 (Early Access)
 
-A new icon, and it offers firmware v3.0.0-ea.3, whose intercom no longer rings on the Echo that asked for it. The database is unchanged (still v33).
+A new icon, and it offers firmware v3.0.0-ea.3, whose intercom no longer rings on the Echo that asked for it. The database is unchanged (still v34).
 
 ### Changed
 
@@ -103,7 +103,7 @@ A new icon, and it offers firmware v3.0.0-ea.3, whose intercom no longer rings o
 
 Sendspin is paired here and then runs on the Echo without the setup tool, each Echo gets a DHCP name, and EchoHome is the name everywhere. Pair with firmware v3.0.0-ea.2, which this setup tool offers.
 
-**The database is unchanged (still v33).** A `log_levels` option naming `echomuse.*` loggers matches nothing now: the loggers are `echohome.*`.
+**The database is unchanged (still v34).** A `log_levels` option naming `echomuse.*` loggers matches nothing now: the loggers are `echohome.*`.
 
 ### New
 
@@ -121,7 +121,7 @@ Sendspin is paired here and then runs on the Echo without the setup tool, each E
 
 The first EchoHome release: the controller becomes a setup tool. Each Echo is now a Voice Incubator satellite and an ESPHome device of its own, and works with the add-on stopped. Pair with firmware v3.0.0-ea.1, which this controller offers; emOS still comes from EchoMuse.
 
-**The database is unchanged (still v33)**, so going back to an EchoMuse controller keeps your devices and settings. Firmware from before EchoHome cannot be its own satellite and has no voice under this controller until it is updated.
+**The database is unchanged (still v34)**, so going back to an EchoMuse controller keeps your devices and settings. Firmware from before EchoHome cannot be its own satellite and has no voice under this controller until it is updated.
 
 ### New
 

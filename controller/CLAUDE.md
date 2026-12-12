@@ -91,7 +91,8 @@ indexes it). v3 is an f-string over `DEFAULT_DEVICE_CONFIG`; leave it so.
 Each migration is one transaction with its fixup; failure refuses startup.
 A backup `<db>.pre-v<N>.bak` is taken first, **N being the version left** and
 a failed backup refuses (`EM_SKIP_DB_BACKUP=1`). **A newer database refuses
-to start.** EchoHome added no migration (still v33); its voice-era tables and
+to start.** EchoHome added no migration (still v34, EchoMuse's #868, already in
+3.0.0-ea.1); its voice-era tables and
 columns stay and are simply no longer written. mDNS binds SERVER_IP's
 interface only (`em_hostip.bind_mdns`).
 

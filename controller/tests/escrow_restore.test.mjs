@@ -99,7 +99,7 @@ t("file recorded only for another Echo is refused, no override, dd named", () =>
     check: { verdict: "foreign", owner: "CD34" }, fileShape: bootHeaderShape(DONUT), partShape: bootHeaderShape(DONUT) });
   assert.equal(r.write, false);
   assert.equal(r.confirm, null);
-  assert.match(r.refuse, /not escrowed from Echo AB12; this controller escrowed it from Echo CD34/);
+  assert.match(r.refuse, /not escrowed from Echo AB12; this setup tool escrowed it from Echo CD34/);
   assert.match(r.refuse, /dd if=<the \.img> of=\/dev\/block\/mmcblk0p17/);
 });
 
