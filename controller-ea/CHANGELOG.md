@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.0-ea.12 (Early Access)
+
+emOS v0.12, and the wizard's restore refuses another Echo's backup. It offers firmware v3.0.0-ea.9 and emOS v0.12. The database is unchanged (still v34).
+
+### New
+
+- **emOS v0.12** (EchoMuse's): if a WiFi change leaves the Echo without an address for three minutes, emOS puts the previous network back by itself, before the firmware starts; the DHCP client also tries both reply modes. Checked against EchoHome's firmware: it restores the backup the firmware writes, and the DHCP host name keeps working.
+
+### Fixed
+
+- **"Restore escrowed boot image" accepted any boot image**: another Echo's, another model's, or an emOS image from a second wizard run. Backups are now named for their Echo (`echohome-stock-boot-<last four of the serial>-<checksum>.img`) and recorded by this setup tool; a restore refuses another Echo's backup, compares a file it has no record of with the boot partition and asks first, and refuses if a different Echo is now connected. Not yet run on an Echo here; if it ever refuses a backup wrongly, the `dd` line the wizard shows still restores it from TWRP (EchoMuse #1353, by Wil Bowes).
+
+**The emOS update rewrites the Echo's boot partition.** It checks the image before and after writing and rolls back after three boots that never reach the setup tool; an Echo that fails before that point needs TWRP and a USB cable. Keep the Echo powered while it updates.
+
 ## 3.0.0-ea.11 (Early Access)
 
 Roll back asks first, the Refused hint points to pairing, and every file the image downloads is checked by sha256. It offers firmware v3.0.0-ea.9 and emOS v0.12-ea.2. The database is unchanged (still v34).
