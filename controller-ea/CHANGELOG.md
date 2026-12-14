@@ -6,7 +6,7 @@ Two wizard fixes, and it offers firmware v3.0.0-ea.10 (built with Go 1.27.5) and
 
 ### Fixed
 
-- **Wizard step 1 reads the bootloader partition directly** instead of through `od`, which some Echoes do not have (EchoMuse #1209).
+- **Wizard step 1 can read the bootloader's unlock state in TWRP 3.2.3**: its BusyBox `od` has no `-A`, so the probe could never read `lk_a` there and reported it unreadable. The bytes are now pulled and decoded in the browser, as the emOS donor check does (EchoMuse #1209).
 - **Wizard step 7's serial picker shows only the Echo**, and a USB interface another program holds names adb as the likely holder (EchoMuse #1354).
 
 ### Improved
