@@ -20,16 +20,19 @@
 # exercised by compile.sh and release.yml.
 FROM ghcr.io/binozo/echogo@sha256:c9456551c639290b1cc3e1df891177beadb5d0d7621a5c2ec81079a276019147
 
-# Go 1.26.11 in place of the image's 1.24.0 (2026-11-19): the device module's
-# dependencies (golang.org/x/crypto 0.59, x/sys 0.50) need go 1.26. Go 1.25
-# and 1.26 change nothing for linux/android arm (their release notes' Ports).
+# Go 1.27.5 in place of the image's 1.24.0 (1.26.11 from 2026-11-19, 1.27.5
+# from 2026-12-14, as EchoMuse #1339): 1.26 leaves upstream support when 1.28
+# ships (2027-02), and the device module's dependencies need >=1.25. Go 1.25
+# to 1.27 change nothing for linux/android arm (their release notes' Ports);
+# 1.27 makes the Green Tea GC the only collector, so CPU and memory are what
+# to read on hardware.
 # Moved as this file says a pin moves: built, then run on an Echo (00LQ, emOS,
 # whose firmware runs against the FireOS system partition's bionic and
 # linker): the wake word and a call, the button, both mutes, Home Assistant
 # media, the ring and the Bluetooth proxy. The tarball is go.dev's, checked
 # against the sha256 go.dev publishes for it.
-ARG GO_VERSION=1.26.11
-ARG GO_SHA256=9849f4e04ee35303714e34fbc3ac8ab44ea3e448a95aa182f91e3b9b79c710ec
+ARG GO_VERSION=1.27.5
+ARG GO_SHA256=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 RUN curl -sfL -o /tmp/go.tgz "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" \
  && echo "${GO_SHA256}  /tmp/go.tgz" | sha256sum -c - \
  && rm -rf /usr/local/go && tar -C /usr/local -xzf /tmp/go.tgz && rm /tmp/go.tgz \

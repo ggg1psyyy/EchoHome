@@ -35,7 +35,7 @@ go test ./internal/... ./pkg/...                  # host, pure-Go logic only
   board's microphones read through it. Not offered upstream: it is his work.
   Track upstream's master; keep his authorship on those commits.
 - **The compiler base (`compiler/Dockerfile`: NDK 21.4.7075529, with Go
-  1.26.11 swapped in, sha256-checked) is pinned by DIGEST and must stay so**;
+  1.27.5 swapped in, sha256-checked) is pinned by DIGEST and must stay so**;
   **moving the pin, or its Go, needs a real device in the loop**.
 - `compile.sh` embeds the version via `-ldflags "-X .../client.Version=..."`;
   dirty trees get `YYYYMMDD-HHMM-dev`.

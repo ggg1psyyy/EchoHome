@@ -132,6 +132,14 @@ commit list by hand, since the PATCH replaces the whole body.
   hardware yet: Sendspin. On emOS the firmware runs against the FireOS
   system partition's bionic and linker, so a FireOS Echo's runtime is the
   one tested. Note: CI's govulncheck step cannot fail the job (`|| true`).
+- 2026-12-14: Go 1.26.11 -> 1.27.5 in the compiler, go.mod go 1.27.0,
+  x/crypto 0.61, x/sys 0.51, x/net 0.64 (EchoMuse #1339, #1359; Dependabot
+  #26). On 00LQ (emOS), test build v3.0.0-ea.9-19-gb5abb1f with no
+  controller after a restart: the wake word and a call, the button, both
+  mutes, HA media, the ring, the HA switches and the Bluetooth proxy all
+  worked. CPU was a little higher right after the first boot and then
+  settled about where 0SE7 sits on the older firmware (1.27 makes the Green
+  Tea GC the only collector).
 
 ## The microphone path (the satellite's)
 
