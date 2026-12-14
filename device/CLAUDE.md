@@ -151,7 +151,7 @@ runs** (EQ, bass guard, limiter, the voicing): every sound is the Echo's own.
 | `internal/bindings/` | Hardware drivers; each opens what `pkg/board` resolved, never a number |
 | `pkg/board/` | Board identity, parts BY NAME, `Resolve`. `guard_test.go` fails on hardware numbers anywhere else |
 | `internal/outchain/` | EQ → bass guard → limiter at the ALSA write, bit-exact to `testdata/gen_vectors.py` |
-| `internal/sendspin/` | Sendspin player (#89); re-run `tools/sendspin_interop/run.sh` before trusting an MA upgrade |
+| `internal/sendspin/` | Sendspin player (#89). **Sends only the spec's forms: Music Assistant 2.10.7+ (aiosendspin 10.x on); 9.1.1 unsupported since 2026-12-18**; `tools/sendspin_interop/run.sh` runs strict servers and fails on any "non-compliant client": re-run it before trusting an MA upgrade |
 | `internal/bluetooth/` | Passive HCI scan for the ESPHome proxy, its emission gate and yields |
 | `internal/wifi/` | WiFi change with rollback. **SSIDs are 0–32 BYTES**; never in a shell command |
 | `internal/opus/` | libopus 1.5.2 decoder, vendored byte-identical |
