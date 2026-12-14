@@ -102,9 +102,10 @@ func main() {
 				emit(map[string]any{"event": "relinked"})
 			case "off", "on":
 				// Home Assistant's switch: the player stopped as the firmware
-				// does ("restart"), or a new one started on the same store.
+				// does (sendspin.StopReason: "shutdown"), or a new one started
+				// on the same store.
 				if sc.Text() == "off" {
-					cur.Load().Stop("restart")
+					cur.Load().Stop(sendspin.StopReason(false))
 					emit(map[string]any{"event": "off"})
 					continue
 				}

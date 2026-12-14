@@ -1768,6 +1768,16 @@ including why hashing is worth it when deleting the file defeats it, is in
   tried). With "user_request" 00LQ switched off and on in HA stayed gone
   until Music Assistant restarted. Proven by the interop's "switched off
   and on" scenario against both versions. Backoff doubles to 300 s.
+- 2026-12-18: switched off, the player now says goodbye "shutdown" (EchoMuse
+  #1360, 3a60885), the spec's word for a device going offline, after which
+  a server SHOULD reconnect; a rename still sends "restart". aiosendspin
+  redials after "shutdown" from 11.0.0 (`_AUTO_RECONNECT_GOODBYE_REASONS`,
+  read in each version's source); 9.1.1 and 10.2.1 only after "restart",
+  which is why it was "restart" from 2026-11-19. The owner, the only user,
+  runs Music Assistant with aiosendspin 11.0.0 and chose to stay current.
+  The interop's "switched off and on" passes on 11.0.0 and fails on 10.2.1,
+  as read; its harness does not run on 13.1.0 or 14.0.0 yet
+  (`trust_unpaired` is gone), which EchoMuse #1371 addresses.
 - 2026-11-19: the ring while music plays, the owner's ask: a select (32,
   "Ring while music plays", kept on the Echo as an index into an
   append-only list: Off, Level meter, Colour drift) so more can follow. It

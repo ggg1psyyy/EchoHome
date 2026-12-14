@@ -128,15 +128,14 @@ func applySendspinConfig(spk *speaker.PcmSpeaker, cc *client.ControlClient, vol 
 	defer ss.mu.Unlock()
 	if ss.c != nil && (!on || name != ss.name) {
 		spk.SetMusicSource(nil)
-		// "restart" when switched off too: it is the one goodbye after which
-		// a server that dialled the player dials it again (aiosendspin 9.1.1
-		// and 10.2.1, should_retry_server_initiated_connection), with a
-		// backoff of up to 5 min, so the player comes back when switched on.
-		// After "user_request" it never did: across VLANs, where Music
-		// Assistant dials a manually entered address only when its provider
-		// starts, the Echo stayed gone until Music Assistant restarted (00LQ,
-		// 2026-11-19). The player stays listed, unavailable, meanwhile.
-		reason := "restart"
+		// "shutdown" when switched off, the spec's goodbye for a device going
+		// offline for every server, after which a server SHOULD reconnect;
+		// "restart" for a rename (sendspin.StopReason). aiosendspin redials
+		// after "shutdown" from 11.0 on (Music Assistant here: 11.0.0); 9.1.1
+		// and 10.2.1 redialled only after "restart", which EchoHome sent here
+		// from 2026-11-19 to 2026-12-18. After "user_request" it never did:
+		// the Echo stayed gone until Music Assistant restarted.
+		reason := sendspin.StopReason(on)
 		ss.c.Stop(reason)
 		ss.c = nil
 		log.Printf("[sendspin] player stopped (%s)", reason)
