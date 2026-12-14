@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.0.0-ea.13 (Early Access)
+
+Two wizard fixes, and it offers firmware v3.0.0-ea.10 (built with Go 1.27.5) and emOS v0.12. The database is unchanged (still v34).
+
+### Fixed
+
+- **Wizard step 1 reads the bootloader partition directly** instead of through `od`, which some Echoes do not have (EchoMuse #1209).
+- **Wizard step 7's serial picker shows only the Echo**, and a USB interface another program holds names adb as the likely holder (EchoMuse #1354).
+
+### Improved
+
+- **Updated:** zeroconf 0.154.1.
+
+Both fixes by Wil Bowes.
+
 ## 3.0.0-ea.12 (Early Access)
 
 emOS v0.12, and the wizard's restore refuses another Echo's backup. It offers firmware v3.0.0-ea.9 and emOS v0.12. The database is unchanged (still v34).
