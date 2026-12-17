@@ -1,0 +1,13 @@
+# count<TAB>file<TAB>rule. Written by tools/hygiene/ratchet.py --update;
+# lower it by fixing findings, never raise it by hand.
+3	internal/bindings/mic/capture_free.go	U1000
+1	internal/bindings/speaker/boardoutput.go	U1000
+4	internal/bindings/speaker/dacstep.go	U1000
+1	internal/bluetooth/emit.go	U1000
+1	internal/esphome/esphome_test.go	SA1019
+1	internal/esphome/frame.go	U1000
+3	internal/esphome/server.go	SA1019
+1	internal/sendspin/noise.go	U1000
+1	internal/sendspin/timefilter.go	U1000
+1	pkg/buttons/button.go	U1000
+2	pkg/buttons/button_test.go	U1000
