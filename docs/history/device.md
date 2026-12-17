@@ -462,7 +462,7 @@ own files that informed it stay off the repo (Amazon's).
   warning; the same harness on main's code fails with all five.
 - **2026-12-15, Opus turned to noise 15-30s into a track on 2.21.0-ea.1
   (EchoMuse #1377, its firmware; taken by EchoHome 2026-12-18 with #1371).**
-  Reported on an Echo 2nd gen with Music Assistant 2.11.0rc10 (aiosendspin
+  Reported on an Echo Dot 3rd gen with Music Assistant 2.11.0rc10 (aiosendspin
   14.0.0), Spotify through MA's Opus; firmware 2.20.0 played the same thing
   cleanly. Cause: the hello change above. aiosendspin sends 9.1.1's 9-byte
   chunk header to a client whose hello lists player `supported_commands`
