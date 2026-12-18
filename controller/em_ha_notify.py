@@ -95,6 +95,18 @@ def _known():
             db.get_config(_SIG_KEY, "") or "")
 
 
+def dashboard_path(slug: str, ha_version: str | None) -> str:
+    """The frontend route that opens an app's web UI with no sidebar entry:
+    /app/<slug> from Home Assistant 2026.2 (frontend 20260128, "Add new app
+    panel"; its "Open web UI" goes there), /hassio/ingress/<slug> before.
+    An unreadable version takes the current route."""
+    try:
+        year, month = (int(x) for x in (ha_version or "").split(".")[:2])
+    except ValueError:
+        return f"/app/{slug}"
+    return f"/app/{slug}" if (year, month) >= (2026, 2) else f"/hassio/ingress/{slug}"
+
+
 class Notifier:
     """Sends what decide() says, through the Supervisor."""
 
@@ -110,16 +122,20 @@ class Notifier:
                 log.warning(f"[ha_notify] {path}: HTTP {r.status}")
             return r.status < 300
 
+    async def _get_json(self, path: str) -> dict:
+        async with self.session.get(self.base + path, headers=self.headers,
+                                    timeout=_TIMEOUT) as r:
+            return (await r.json()) if r.status < 300 else {}
+
     async def _panel_path(self) -> str | None:
-        """The dashboard's sidebar panel, /<this add-on's slug>, as Home
-        Assistant registers it (hassio/addon_panel.py)."""
+        """Where the dashboard opens whether or not it is in the sidebar
+        (dashboard_path): the sidebar's /<slug> exists only while "Show in
+        sidebar" is on, and a link to it went nowhere otherwise."""
         if self.panel is None:
-            async with self.session.get(self.base + "/addons/self/info",
-                                        headers=self.headers, timeout=_TIMEOUT) as r:
-                if r.status < 300:
-                    slug = ((await r.json()).get("data") or {}).get("slug")
-                    if slug:
-                        self.panel = f"/{slug}"
+            slug = ((await self._get_json("/addons/self/info")).get("data") or {}).get("slug")
+            if slug:
+                version = (await self._get_json("/core/api/config")).get("version")
+                self.panel = dashboard_path(slug, version)
         return self.panel
 
     async def show(self, title: str, message: str) -> bool:

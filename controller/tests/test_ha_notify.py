@@ -54,12 +54,16 @@ class FakeSupervisor:
     def app(self):
         app = web.Application()
         app.router.add_get("/addons/self/info", self.info)
+        app.router.add_get("/core/api/config", self.config)
         app.router.add_post("/core/api/services/persistent_notification/{verb}", self.service)
         return app
 
     async def info(self, request):
         self.calls.append(("info", request.headers.get("Authorization"), None))
         return web.json_response({"result": "ok", "data": {"slug": "abcd1234_controller-ea"}})
+
+    async def config(self, request):
+        return web.json_response({"version": "2026.12.2"})
 
     async def service(self, request):
         self.calls.append((request.match_info["verb"], request.headers.get("Authorization"),
@@ -99,7 +103,7 @@ def test_an_update_raises_one_notification_with_the_dashboard_link(monkeypatch):
     _, auth, body = creates[0]
     assert auth == "Bearer tok"
     assert body["notification_id"] == n.NOTIFICATION_ID
-    assert "[Open the EchoHome dashboard](/abcd1234_controller-ea)" in body["message"]
+    assert "[Open the EchoHome dashboard](/app/abcd1234_controller-ea)" in body["message"]
     assert config["ha_notify_sig"] == f"firmware={FW};emos={EMOS}"
 
 
@@ -136,3 +140,13 @@ def test_an_unknown_latest_version_decides_nothing(monkeypatch):
 def test_without_a_supervisor_it_does_nothing(monkeypatch):
     monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
     asyncio.run(asyncio.wait_for(n.run(), 2))  # returns at once
+
+
+def test_the_link_opens_the_dashboard_without_a_sidebar_entry():
+    # /<slug> exists only while "Show in sidebar" is on (2026-12-18).
+    assert n.dashboard_path("x_y", "2026.12.2") == "/app/x_y"
+    assert n.dashboard_path("x_y", "2026.2.0") == "/app/x_y"
+    assert n.dashboard_path("x_y", "2026.1.3") == "/hassio/ingress/x_y"
+    assert n.dashboard_path("x_y", "2025.12.4") == "/hassio/ingress/x_y"
+    assert n.dashboard_path("x_y", None) == "/app/x_y"
+    assert n.dashboard_path("x_y", "dev") == "/app/x_y"
