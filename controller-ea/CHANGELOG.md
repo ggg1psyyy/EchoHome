@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.0-ea.14 (Early Access)
+
+It offers firmware v3.0.0-ea.11, whose Sendspin follows the spec (Music Assistant 2.10.7 or later), and emOS v0.12. The database is unchanged (still v34).
+
+### Improved
+
+- **The dashboard and the tests carry invented Echo serials** where real ones were used as examples (EchoMuse #1364).
+- **CI checks the firmware with staticcheck** as a ratchet: the 19 findings on record may only go down (EchoMuse #1372).
+
+Both by Wil Bowes.
+
 ## 3.0.0-ea.13 (Early Access)
 
 Two wizard fixes, and it offers firmware v3.0.0-ea.10 (built with Go 1.27.5) and emOS v0.12. The database is unchanged (still v34).
