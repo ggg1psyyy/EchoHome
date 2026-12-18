@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-ea.15 (Early Access)
+
+The update notification's link opens the dashboard even when EchoHome is not in the sidebar. It offers firmware v3.0.0-ea.11 and emOS v0.12. The database is unchanged (still v34).
+
+### Fixed
+
+- **"Open the EchoHome dashboard" in Home Assistant's update notification went nowhere** unless "Show in sidebar" was on. It now opens the dashboard the way Home Assistant's own "Open web UI" does (from Home Assistant 2026.2; older versions get their own route).
+
 ## 3.0.0-ea.14 (Early Access)
 
 It offers firmware v3.0.0-ea.11, whose Sendspin follows the spec (Music Assistant 2.10.7 or later), and emOS v0.12. The database is unchanged (still v34).
