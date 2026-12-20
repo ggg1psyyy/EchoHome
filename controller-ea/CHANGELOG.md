@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0-ea.16 (Early Access)
+
+It offers firmware v3.0.0-ea.12, whose LED Ring has a Festive effect, and emOS v0.12. The database is unchanged (still v34).
+
+### Improved
+
+- **CI checks every Python file with ruff's full pyflakes set** instead of undefined names only, and the firmware's tests have a coverage floor (after EchoMuse #1384, #1385). The 29 findings were fixed, among them unused imports; the API's error handling got its own tests.
+
 ## 3.0.0-ea.15 (Early Access)
 
 The update notification's link opens the dashboard even when EchoHome is not in the sidebar. It offers firmware v3.0.0-ea.11 and emOS v0.12. The database is unchanged (still v34).
