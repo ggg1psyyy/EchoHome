@@ -314,7 +314,6 @@ def test_the_wake_models_the_app_pushed_the_echo_show_in_the_panel(on_echo):
 
 def test_an_echo_that_shows_its_satellite_on_the_ring_gets_the_whole_scene():
     import em_scenes
-    import em_scenes
     scene = em_scenes.resolve({"ledScene": "custom", "ledThinkColor": "#112233"})
     plain = em_scenes.ring_push(scene, ["led_anim", "incubator_satellite"])
     assert plain == {"type": "config", "listeningAnim": scene["listening_anim"]}
