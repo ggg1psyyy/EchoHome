@@ -15,7 +15,7 @@ Sendspin's player aside.
 
 | Entity | What it does |
 |---|---|
-| **LED Ring** (light) | The ring's colour and brightness between calls. |
+| **LED Ring** (light) | The ring's colour and brightness between calls, with effects: **Pulse**, **Slow Pulse**, **Spin**, **Rainbow** and **Festive**, a slow red/green chase (best dimmed: solid red is the mute ring and green the listening ring). |
 | **Software Mute** (switch) | Zeroes the microphones at capture, the button's light untouched. Refused while the button's mute is on; any press of the button clears it. |
 | **Red ring while muted** (switch) | Off leaves the ring dark while muted, the lit mute button alone showing it (Echoes whose button lights itself). |
 | **Volume arc for remote changes** (switch) | Shows the cyan level arc for volume changes from Home Assistant, Music Assistant or an automation. Physical buttons always show it; zero, a repeated level and the boot restore never do. |

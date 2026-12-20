@@ -158,8 +158,9 @@ func ledRingIdle() (server.AnimSpec, bool) {
 
 // The LED Ring's effects, as an ESPHome light lists them ("None", the plain
 // colour, first), drawn by the ring's own animator: in the light's colour
-// and brightness, the rainbow in its own colours at the light's brightness.
-var ledRingEffectNames = []string{"None", "Pulse", "Slow Pulse", "Spin", "Rainbow"}
+// and brightness, the rainbow and the festive chase in their own colours at
+// the light's brightness. New effects go at the end.
+var ledRingEffectNames = []string{"None", "Pulse", "Slow Pulse", "Spin", "Rainbow", "Festive"}
 
 var ledRingEffects = map[string]func(c [3]uint8, brightness float32) server.AnimSpec{
 	"Pulse": func(c [3]uint8, _ float32) server.AnimSpec {
@@ -175,6 +176,26 @@ var ledRingEffects = map[string]func(c [3]uint8, brightness float32) server.Anim
 	"Rainbow": func(_ [3]uint8, brightness float32) server.AnimSpec {
 		return server.AnimSpec{Pattern: "rotate", Colors: rainbow(brightness), PeriodMs: 150}
 	},
+	// A slow red/green chase, one step every 2 s (EchoMuse #1381's festive
+	// mode). Moving on purpose: solid red is the mute ring and green the
+	// listening ring, so it must read as decoration, not a state. Best dim.
+	"Festive": func(_ [3]uint8, brightness float32) server.AnimSpec {
+		return server.AnimSpec{Pattern: "rotate", Colors: festive(brightness), PeriodMs: 2000}
+	},
+}
+
+// festive is twelve LEDs alternating red and green, scaled.
+func festive(brightness float32) [][3]uint8 {
+	v := uint8(math.Round(float64(clamp01(brightness)) * 255))
+	out := make([][3]uint8, 12)
+	for i := range out {
+		if i%2 == 0 {
+			out[i] = [3]uint8{v, 0, 0}
+		} else {
+			out[i] = [3]uint8{0, v, 0}
+		}
+	}
+	return out
 }
 
 // rainbow is twelve hues around the ring at full saturation, scaled.
