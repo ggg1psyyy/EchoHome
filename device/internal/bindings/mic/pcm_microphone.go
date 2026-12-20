@@ -248,8 +248,8 @@ func startLoopback(l *board.Layout) (chan []byte, error) {
 
 // readLoop opens the ALSA device and reads periods forever, fanning each
 // period out to all current subscribers. Runs for the lifetime of the process.
-// When the stream ends (ALSA error), all subscriber channels are closed so
-// callers unblock and can detect the death rather than hanging on empty channels.
+// When the ALSA stream ends it is reopened (keepCapturing), so `stream` is
+// never closed and subscribers never see EOF.
 //
 // Capture-loss telemetry (2026-07-10): the ALSA ring is only PeriodSize ×
 // PeriodCount = 160ms deep, so any stall of this chain longer than that
@@ -287,12 +287,12 @@ func startLoopback(l *board.Layout) (chan []byte, error) {
 func (p *PcmMicrophone) readLoop() {
 	stream := make(chan []byte, 16)
 
-	go func() {
+	// Reopened whenever it ends (keepCapturing, EchoMuse #1396); each open
+	// first waits for another process to free the device, as the first did.
+	go keepCapturing(func() error {
 		waitForFreeCapture(p.device.Card, p.device.Device, captureFreeTimeout)
-		if err := p.device.GetAudioStreamChunked(p.device.DeviceConfig, 512, 2560, stream); err != nil {
-			log.Printf("mic: ALSA stream error: %v", err)
-		}
-	}()
+		return p.device.GetAudioStreamChunked(p.device.DeviceConfig, 512, 2560, stream)
+	}, time.Sleep, time.Now, func() bool { return true })
 	// A capture that never delivers is otherwise silent: say so, and keep
 	// saying so, until it does.
 	first := make(chan struct{})
@@ -304,7 +304,7 @@ func (p *PcmMicrophone) readLoop() {
 			case <-first:
 				return
 			case <-t.C:
-				log.Printf("[mic] NO audio from the capture device yet: the microphones are dead until the firmware restarts")
+				log.Printf("[mic] NO audio from the capture device yet: the microphones are silent (capture is reopened while it fails)")
 				t.Reset(time.Minute)
 			}
 		}
@@ -393,16 +393,6 @@ func (p *PcmMicrophone) readLoop() {
 		}
 		p.mu.Unlock()
 	}
-
-	// Stream ended — close all subscriber channels so callers see EOF rather
-	// than blocking on a channel that will never receive again.
-	p.mu.Lock()
-	log.Printf("mic: ALSA stream closed — notifying %d subscribers", len(p.subs))
-	for _, ch := range p.subs {
-		close(ch)
-	}
-	p.subs = nil
-	p.mu.Unlock()
 }
 
 // subscribe registers a new subscriber and returns its channel.
