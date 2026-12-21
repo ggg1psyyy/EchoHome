@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.0.0-ea.17 (Early Access)
+
+Fixes from EchoMuse for updates and the dashboard. It offers firmware v3.0.0-ea.13 (the microphones reopen when capture ends; a damaged CA file no longer drops the link to plain ws) and emOS v0.12. The database is unchanged (still v34).
+
+### Fixed
+
+- **"Update all" could downgrade an Echo running a newer build** than the release, such as an Early Access one. It now skips it unless forced, as updating one Echo already did (EchoMuse #1394).
+- **An emOS update could lose its trial mark** if the Echo reconnected before the reboot, so an image written but not yet booted could be kept without its trial boot (EchoMuse #1395).
+- **A dashboard tab that stopped reading** (a sleeping laptop, a stalled browser) held up live updates to every other tab. It is now dropped instead (EchoMuse #1392).
+
 ## 3.0.0-ea.16 (Early Access)
 
 It offers firmware v3.0.0-ea.12, whose LED Ring has a Festive effect, and emOS v0.12. The database is unchanged (still v34).
