@@ -1,7 +1,7 @@
 """Drives tools/esphome_interop's media player with aioesphomeapi, as Home
 Assistant's ESPHome media player does: play a URL (playing, then idle when
-it has played out), pause and resume, an announcement (announcing, then
-back), volume, stop. The player is the real internal/mediaplayer, on a
+it has played out), pause and resume, an announcement (playing, then back;
+never announcing, which Home Assistant does not know), volume, stop. The player is the real internal/mediaplayer, on a
 stand-in speaker running 20x fast.
 
     python media.py [port]      (WAV served on port+1)
@@ -39,10 +39,10 @@ async def main(port: int) -> None:
     await until(MediaPlayerState.PLAYING)
     cli.media_player_command(mp.key, command=MediaPlayerCommand.PAUSE)
     await until(MediaPlayerState.PAUSED)
-    cli.media_player_command(mp.key, command=MediaPlayerCommand.PLAY)
-    await until(MediaPlayerState.PLAYING)
     cli.media_player_command(mp.key, media_url=f"{base}/ann.wav", announcement=True)
-    await until(MediaPlayerState.ANNOUNCING)
+    await until(MediaPlayerState.PLAYING)
+    await until(MediaPlayerState.PAUSED)
+    cli.media_player_command(mp.key, command=MediaPlayerCommand.PLAY)
     await until(MediaPlayerState.PLAYING)
     cli.media_player_command(mp.key, volume=0.3)
     while abs(states[-1].volume - 0.3) > 1e-6:
@@ -55,6 +55,7 @@ async def main(port: int) -> None:
     cli.media_player_command(mp.key, command=MediaPlayerCommand.STOP)
     await until(MediaPlayerState.IDLE)
     print("states:", [s.state.name for s in states])
+    assert MediaPlayerState.ANNOUNCING not in [s.state for s in states]
     await cli.disconnect()
     print("ok")
 

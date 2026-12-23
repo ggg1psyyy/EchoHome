@@ -237,7 +237,15 @@ func (m *MediaPlayer) State() proto.Message {
 
 // Set records the state, volume (0-1) and mute, and sends them to
 // subscribed clients if any changed.
+//
+// ANNOUNCING goes out as PLAYING, as ESPHome's own firmware sends it
+// (api_connection.cpp, try_send_media_player_state): Home Assistant has no
+// state for it and raises KeyError, leaving the player on its last state
+// (seen on 2026.12.3; its dev branch is the same, 2026-12-23).
 func (m *MediaPlayer) Set(state api.MediaPlayerState, volume float32, muted bool) {
+	if state == api.MediaPlayerState_MEDIA_PLAYER_STATE_ANNOUNCING {
+		state = api.MediaPlayerState_MEDIA_PLAYER_STATE_PLAYING
+	}
 	m.mu.Lock()
 	same := m.state == state && m.volume == volume && m.muted == muted
 	m.state, m.volume, m.muted = state, volume, muted

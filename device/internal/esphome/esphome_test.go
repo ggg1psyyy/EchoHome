@@ -477,3 +477,20 @@ func TestABluetoothProxy(t *testing.T) {
 		t.Fatal("a change of the proxy's flags kept the client")
 	}
 }
+
+// Home Assistant raises KeyError on ANNOUNCING, so it must never leave the
+// Echo: not when it is set, and not to a client that asks for states during
+// an announcement.
+func TestAnAnnouncementIsReportedAsPlaying(t *testing.T) {
+	mp := &MediaPlayer{Desc: &api.ListEntitiesMediaPlayerResponse{ObjectId: "media_player", Key: 1}}
+	for _, tc := range []struct{ set, want api.MediaPlayerState }{
+		{api.MediaPlayerState_MEDIA_PLAYER_STATE_ANNOUNCING, api.MediaPlayerState_MEDIA_PLAYER_STATE_PLAYING},
+		{api.MediaPlayerState_MEDIA_PLAYER_STATE_PAUSED, api.MediaPlayerState_MEDIA_PLAYER_STATE_PAUSED},
+		{api.MediaPlayerState_MEDIA_PLAYER_STATE_IDLE, api.MediaPlayerState_MEDIA_PLAYER_STATE_IDLE},
+	} {
+		mp.Set(tc.set, 0.5, false)
+		if got := mp.State().(*api.MediaPlayerStateResponse).State; got != tc.want {
+			t.Errorf("set %v: reported %v, want %v", tc.set, got, tc.want)
+		}
+	}
+}

@@ -1710,6 +1710,11 @@ including why hashing is worth it when deleting the file defeats it, is in
   when `player@v1` is among the roles. The interop runner's builder went to
   golang:1.26.11 with `-buildvcs=false` (git in the container cannot read
   the checkout's status).
+- 2026-12-23: Home Assistant is told `playing` during an announcement, never
+  `ANNOUNCING` (`esphome.MediaPlayer.Set`): its ESPHome integration has no
+  entry for it and raised `KeyError` on each one (2026.12.3; dev the same),
+  so the player stayed on idle. ESPHome's own firmware does the same. The app
+  still gets `announcing`/`announced`, which come from the player itself.
 - 2026-11-19: `announcing` and `announced` (DEVICE_EVENT), the Voice PE's
   from its media player's on_announcement and on_state. The app waits on
   them (server.py `_speak_stream`, 10 s to start, 120 s to end) when its
