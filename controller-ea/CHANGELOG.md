@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0-ea.18 (Early Access)
+
+It offers firmware v3.0.0-ea.14 and emOS v0.12. The setup tool itself is unchanged, and so is the database (still v34).
+
+### New in the firmware
+
+- **Announcements no longer log `KeyError: MediaPlayerState.ANNOUNCING`** in Home Assistant: the player shows "playing" while it announces.
+- **Bluetooth proxy:** a device with a steady signal is passed on every 0.5 s instead of every 1 s, for steadier presence in Bermuda.
+
 ## 3.0.0-ea.17 (Early Access)
 
 Fixes from EchoMuse for updates and the dashboard. It offers firmware v3.0.0-ea.13 (the microphones reopen when capture ends; a damaged CA file no longer drops the link to plain ws) and emOS v0.12. The database is unchanged (still v34).
