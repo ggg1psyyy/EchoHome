@@ -1126,8 +1126,8 @@ per device per second, and a beacon broadcasting every 100ms is 10x waste.
 
 The gate forwards on: a payload a **known** address has not sent before; an
 RSSI move ≥3dB, rate-limited to one per 250ms; or nothing sent for that
-payload in 1s. A global 30s ceiling keeps the scanner alive to HA with 3x
-margin. Output is therefore bounded by **devices in range, not by how fast
+payload in 1s (0.5s since 2026-12-23, below). A global 30s ceiling keeps the
+scanner alive to HA with 3x margin. Output is therefore bounded by **devices in range, not by how fast
 they broadcast** — measured at 20 devices: 10x reduction at 100ms intervals,
 5x at 200ms, 2x at 500ms, forwarding 1200 in every case.
 
@@ -1140,6 +1140,17 @@ that reads HCI. Urgency now requires a *known* address whose payload changed
 (a button press, a sensor reading), and an early flush **resets the flush
 ticker** so it moves a write earlier rather than adding one. A genuine
 arrival waits at most one tick, which nothing downstream can perceive.
+
+**0.5s, not 1s (2026-12-23).** Bermuda 0.8.7 looks every 1.05s, takes the
+latest advert only and skips one whose stamp it has seen
+(`bermuda_advert.update_advertisement`). With 1s, a still beacon broadcasting
+every 300 or 400ms left 14 of 113 rounds with nothing new (simulated, every
+broadcast heard, `TestEveryBermudaRoundGetsANewAdvert`); with 0.5s none. It
+costs up to twice the adverts sent (2400 against 1200 a minute for 20 still
+devices at 100ms), and no scan time. A steady signal was never misreported,
+only refreshed late, so expect steadier rather than different areas; what the
+chip does not hear (35-77% of rounds fed, above) this cannot mend. Not yet
+measured on an Echo: compare Bermuda's rounds with a new reading from 00LQ.
 
 **Two things that look like the fix and are not:**
 

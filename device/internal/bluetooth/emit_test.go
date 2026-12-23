@@ -119,18 +119,50 @@ func TestRssiMustMoveByTheThresholdAndClearTheFloor(t *testing.T) {
 	}
 }
 
-func TestASilentBeaconIsRefreshedOncePerSecond(t *testing.T) {
+func TestASilentBeaconIsRefreshed(t *testing.T) {
 	g := newEmitGate()
 	now := time.Now()
 	g.admit([]Advert{adv("AA:BB:CC:DD:EE:01", -60)}, now)
 
-	// Bermuda re-decides area every second, so a perfectly stationary
-	// beacon still has to be refreshed at that cadence.
+	// Bermuda re-decides area every 1.05s, so a perfectly stationary
+	// beacon still has to be refreshed.
 	if keep, _ := g.admit(
 		[]Advert{adv("AA:BB:CC:DD:EE:01", -60)},
 		now.Add(emitMaxSilence),
 	); len(keep) != 1 {
 		t.Fatal("a stationary beacon must still be refreshed at emitMaxSilence")
+	}
+}
+
+// Bermuda (0.8.7) looks every 1.05s and skips a device whose latest advert
+// it has already seen. A still beacon the chip hears every time must have a
+// new one in every round, through the gate and the flush tick.
+func TestEveryBermudaRoundGetsANewAdvert(t *testing.T) {
+	const round = 1050 * time.Millisecond
+	for _, every := range []time.Duration{100, 200, 300, 400, 500} {
+		every *= time.Millisecond
+		g := newEmitGate()
+		start := time.Now()
+		var arrived []time.Duration // when Home Assistant receives each one
+		for at := time.Duration(0); at < 2*time.Minute; at += every {
+			if keep, _ := g.admit([]Advert{adv("AA:BB:CC:DD:EE:01", -60)}, start.Add(at)); len(keep) == 1 {
+				arrived = append(arrived, at.Truncate(flushInterval)+flushInterval)
+			}
+		}
+		missed, rounds, i := 0, 0, 0
+		for end := round; end < 119*time.Second; end += round {
+			fresh := false
+			for ; i < len(arrived) && arrived[i] <= end; i++ {
+				fresh = true
+			}
+			rounds++
+			if !fresh {
+				missed++
+			}
+		}
+		if missed > 0 {
+			t.Errorf("beacon every %v: %d of %d rounds had no new advert", every, missed, rounds)
+		}
 	}
 }
 
@@ -248,14 +280,15 @@ func TestOutputScalesWithDevicesNotWithBroadcastRate(t *testing.T) {
 		return seen, sent
 	}
 
-	// One per device per second is the requirement Bermuda's per-second area
-	// decision sets. Allow a little slack for the first-sighting emission.
-	expected := devices * int(duration/emitMaxSilence)
-
+	// One per device on its first broadcast at or after emitMaxSilence,
+	// whatever its rate. Allow a little slack for the first-sighting emission.
 	for _, everyMs := range []int{100, 200, 500} {
+		every := time.Duration(everyMs) * time.Millisecond
+		gap := (emitMaxSilence + every - 1) / every * every
+		expected := devices * int(duration/gap)
 		seen, sent := run(everyMs)
 		if sent < expected || sent > expected+devices {
-			t.Errorf("at %dms intervals: forwarded %d, expected ~%d (one per device per second)",
+			t.Errorf("at %dms intervals: forwarded %d, expected ~%d (one per device per emitMaxSilence)",
 				everyMs, sent, expected)
 		}
 		t.Logf("%3dms intervals: forwarded %4d of %5d (%.1f%%, %.1fx reduction)",

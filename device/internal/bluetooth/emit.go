@@ -19,9 +19,9 @@ import (
 //     than a few dB changes no decision it makes.
 //   - Bermuda re-decides which area a device is in every second.
 //
-// So the binding requirement is roughly one advertisement per device per
-// second, and everything past that is waste — waste that lands on the
-// control WebSocket, contending with the keepalive pong and the RTT echo.
+// So the binding requirement is a new advertisement in every one of
+// Bermuda's 1.05s rounds, and everything past that is waste. It reads only
+// the latest one, and only if its time stamp is new.
 //
 // The gate is deliberately NOT the chip's duplicate filter
 // (filter_duplicates=1), which suppresses identical advertisements: RSSI is
@@ -37,9 +37,12 @@ const (
 	// whose signal is fluctuating cannot restore the firehose on its own.
 	emitMinInterval = 250 * time.Millisecond
 
-	// Ceiling on silence per payload — keeps Bermuda's per-second area
-	// decision fed even for a beacon sitting perfectly still.
-	emitMaxSilence = 1000 * time.Millisecond
+	// Ceiling on silence per payload — keeps each of Bermuda's rounds fed
+	// even for a beacon sitting perfectly still. Half a round, not one: an
+	// advert only leaves on the beacon's next broadcast after this and then
+	// on the next flush, so at 1s the gaps ran to 1.25s and more, and some
+	// rounds found nothing new (2026-12-23).
+	emitMaxSilence = 500 * time.Millisecond
 
 	// Ceiling on silence for the scanner as a whole. HA's
 	// SCANNER_WATCHDOG_TIMEOUT is 90s; this leaves 3x margin.

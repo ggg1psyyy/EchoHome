@@ -196,8 +196,8 @@ no connection slots. **Scanning costs its own Echo's WiFi.**
 - **`Scanner.Yield`**, polled every 100ms, stops the scan for a satellite
   call, a reply arriving and any shell session; music gets bursts
   (`bluetooth.MusicDuty`).
-- **The emission gate (`emit.go`)** targets ~one advert per device per
-  second; **a first sighting is NOT an arrival**; never `filter_duplicates=1`.
+- **The emission gate (`emit.go`)** targets a new advert per device in every
+  Bermuda round (1.05 s); **a first sighting is NOT an arrival**; never `filter_duplicates=1`.
 - Each Echo's own Bluetooth address is loaded every session (#1136).
 
 ## CPU topology, thermals and why `cpuPct` lies
