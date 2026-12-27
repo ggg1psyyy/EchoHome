@@ -142,9 +142,6 @@ SERVER_IP    = em_hostip.server_ip(os.environ.get("SERVER_IP"))
 MDNS_NAME    = os.environ.get("MDNS_NAME", "echohome")
 DB_PATH      = os.environ.get("DB_PATH", "echomuse.db")
 
-# Device approval mode — overridden by system_config after db.init()
-DEVICE_APPROVAL = os.environ.get("DEVICE_APPROVAL", "strict")
-
 # NOTE: VOICE_PREROLL_DISCARD lives in em_esphome.py (esphome.VOICE_PREROLL_DISCARD)
 # — it's used there in _stream_mic_audio, and _run_voice_locked below reads it
 # via that single source of truth rather than keeping a second copy here that
@@ -1166,7 +1163,7 @@ async def handle_control(ws: WebSocketServerProtocol, secure: bool = False):
 
         loop         = asyncio.get_event_loop()
         approval_mode = await loop.run_in_executor(
-            None, db.get_config, "device_approval", DEVICE_APPROVAL
+            None, db.get_config, "device_approval", "strict"
         )
         row          = await loop.run_in_executor(None, db.get_device, device_id)
 

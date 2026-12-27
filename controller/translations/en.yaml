@@ -41,11 +41,6 @@ configuration:
       Reject device connections unless they use TLS and have a valid
       per-device token. Leave disabled until every device is shown as using
       wss (TLS) in the dashboard.
-  device_approval:
-    name: Device approval policy
-    description: >-
-      strict holds new devices for administrator approval. auto immediately
-      approves new devices with a generated name.
   debug:
     name: Debug logging
     description: >-

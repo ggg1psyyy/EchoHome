@@ -1953,3 +1953,16 @@ def test_every_emos_panel_button_runs_its_own_step_by_id():
             assert a.strip() == f"_E.{m.group(1)}", (
                 f"a button in the {m.group(1)} panel runs runStep({a}); it must "
                 f"run its own step, by id")
+
+
+def test_device_approval_is_not_offered_as_an_app_option():
+    """
+    It did nothing: the database holds the policy from first start, so the
+    option was a fallback never reached. The dashboard sets it. A copy saved
+    by an older version must not be reported as drift.
+    """
+    for name in ("config.yaml", "translations/en.yaml", ".env.example"):
+        assert "device_approval" not in (CONTROLLER / name).read_text().lower(), name
+    start = (CONTROLLER / "em_start.py").read_text()
+    block = re.search(r"RETIRED_OPTIONS = \{(.*?)\}", start, re.S).group(1)
+    assert '"device_approval"' in block

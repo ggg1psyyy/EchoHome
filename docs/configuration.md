@@ -322,7 +322,6 @@ Configuration tab's options; in a container, `.env`
 |---|---|
 | `SERVER_IP` | The address Echoes are told to dial. Empty detects it from this host; the tool refuses to start rather than advertise a guess, and warns about a container bridge address. mDNS is advertised on that interface only. |
 | `DB_PATH` | The database; the certificates sit beside it. The image defaults to `/app/data/echomuse.db`. |
-| `DEVICE_APPROVAL` | `strict` (you approve every new Echo, recommended) or `auto`. |
 | `SERVER_TLS_PORT` | The encrypted device link's port, default 8770. Do not set `0` once Echoes are paired: an Echo holding credentials never falls back to plain. |
 | `REQUIRE_DEVICE_TLS` | `1` only after every Echo shows `wss (TLS)` on its Status tab; then unencrypted or tokenless connections are refused. |
 | `EM_EXTRA_CA_CERT` | A PEM CA certificate to trust, for a sign-in provider served with your own certificate authority. |

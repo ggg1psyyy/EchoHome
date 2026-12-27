@@ -209,7 +209,7 @@ def up(image: str) -> None:
         "docker", "run", "-d", "--name", CONTAINER,
         "-p", f"{PORT}:{PORT}", "-p", f"{TLS_PORT}:{TLS_PORT}", "-p", f"{API_PORT}:8768",
         "-e", f"SERVER_IP={_host_ip()}", "-e", f"SERVER_PORT={PORT}", "-e", "API_PORT=8768",
-        "-e", "DB_PATH=/app/data/echomuse.db", "-e", "DEVICE_APPROVAL=strict",
+        "-e", "DB_PATH=/app/data/echomuse.db",
         "-e", "VOICE_MODE=esphome", "-e", "MDNS_NAME=em-uat", "-e", "LOG_LEVEL=DEBUG",
         "-v", f"{data}:/app/data", image], check=True, capture_output=True)
 

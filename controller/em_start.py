@@ -36,16 +36,22 @@ OPTION_ENV_VARS = {
     "server_ip": "SERVER_IP",
     "mdns_name": "MDNS_NAME",
     "require_device_tls": "REQUIRE_DEVICE_TLS",
-    "device_approval": "DEVICE_APPROVAL",
     "debug": "DEBUG",
     "log_levels": "LOG_LEVELS",
     "extra_ca_cert": "EM_EXTRA_CA_CERT",
 }
 
+# Removed on 2026-12-27 because it did nothing (EchoMuse #1434): the database
+# always holds it, and the dashboard sets it. An install that saved it may
+# still pass it, and that is not drift.
+RETIRED_OPTIONS = {"device_approval"}
+
 if OPTIONS_PATH.is_file():
     options = json.loads(OPTIONS_PATH.read_text(encoding="utf-8"))
 
     for key, value in options.items():
+        if key in RETIRED_OPTIONS:
+            continue
         env_key = OPTION_ENV_VARS.get(key)
         if env_key is None:
             # Warn rather than exit: the add-on failing to boot over one

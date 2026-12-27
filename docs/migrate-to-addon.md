@@ -85,7 +85,6 @@ screen and you will re-enter these by hand:
 | `SERVER_IP` | **Controller LAN IP address** |
 | `SERVER_HOST` | **Bind address** |
 | `MDNS_NAME` | **mDNS service name** |
-| `DEVICE_APPROVAL` | **Device approval policy** |
 | `REQUIRE_DEVICE_TLS` | **Require encrypted device connections** |
 | `DEBUG` | **Debug logging** |
 | `LOG_LEVELS` | **Per-area log levels** |

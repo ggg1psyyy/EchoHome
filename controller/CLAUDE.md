@@ -19,7 +19,7 @@ serve the dashboard.
 `cd controller && cp .env.example .env` (set `SERVER_IP`), `pip install -r
 requirements.txt`, `python em_controller.py` (Python 3.12); or
 `docker-compose up --build`. Dashboard `:8768`, devices `:8767`. Env:
-`SERVER_IP` (advertised via mDNS), `DEVICE_APPROVAL` (`strict`/`auto`),
+`SERVER_IP` (advertised via mDNS),
 `DEBUG` — read once at import, parsed as `== "1"` (em_start writes `"0"` for
 false), also add-on option `debug`. The running controller imports no numpy
 or scipy (`tests/test_lazy_heavy_imports.py`); they are for the Python
