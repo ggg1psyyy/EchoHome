@@ -1,5 +1,21 @@
 # Changelog
 
+## 3.0.0-ea.19 (Early Access)
+
+SSH can be switched on for an Echo that follows the fleet, and the wizard no longer calls a normal ring a failure. It offers firmware v3.0.0-ea.15 (the ring can no longer stay lit after its animation ends) and emOS v0.12. The database is unchanged (still v34).
+
+### Fixed
+
+- **The SSH switch could not be clicked** while an Echo's Advanced section followed the fleet, which is the default (EchoMuse #1415).
+- **Setup wizard:** two segments turning red after two minutes without WiFi are normal and are now described so; a failed boot is one red segment that does not move. The instructions to hold a button are for the Echo Dot 2nd gen only (EchoMuse #1431).
+- **Support files** no longer contain WiFi names, IPv6 addresses or the setup tool's own address (EchoMuse #1430).
+- **Echo cancel** with no stored value was shown as off with a 250 ms delay. The Echo uses on and 0 ms, and that is now shown.
+- **The Approve box is readable** in both themes, and the update notice in Home Assistant no longer shows Docker commands (EchoMuse #1438).
+
+### Removed
+
+- **The app option "Device approval policy"**, which did nothing. The setting in the dashboard is unchanged; a saved copy of the option is ignored (EchoMuse #1434).
+
 ## 3.0.0-ea.18 (Early Access)
 
 It offers firmware v3.0.0-ea.14 and emOS v0.12. The setup tool itself is unchanged, and so is the database (still v34).
