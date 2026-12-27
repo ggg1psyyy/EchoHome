@@ -45,6 +45,11 @@ function isIngress() {
   return document.baseURI.includes('/hassio_ingress/');
 }
 
+// The commands for the setup our docs publish, which names its compose file:
+// without -f, compose looks for docker-compose.yml and finds nothing.
+const CTRL_UPDATE_COMMAND = 'docker compose -f docker-compose.deploy.yml pull\n'
+  + 'docker compose -f docker-compose.deploy.yml up -d';
+
 // Why WebUSB is unavailable, or null when it is fine.
 //
 // The emOS console's USB identity: emos/init/init.c sets idVendor 1949 and
@@ -1874,7 +1879,7 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
                   button used to be a default-weight pill reading "Approve
                   Device", which read as an acknowledgement rather than a
                   decision — say what it does, then size it like it matters. */}
-              <div style={{ marginTop: 'var(--space-12)', background: 'linear-gradient(160deg,var(--text),var(--bg))', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-7) var(--space-8)' }}>
+              <div style={{ marginTop: 'var(--space-12)', background: 'linear-gradient(160deg,var(--raised),var(--surface))', border: '1px solid var(--border)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-7) var(--space-8)' }}>
                 <div style={{ fontFamily: "var(--font-sans)", fontSize: 'var(--fs-base)', color: 'var(--text2)', lineHeight: 1.5, marginBottom: 'var(--space-7)' }}>
                   Approving adds this device to your fleet: it receives the fleet
                   configuration, gets a voice satellite Home Assistant can drive,
@@ -2812,6 +2817,23 @@ function _bannerMode(banner) {
   if (b.includes('omni') || b.includes('twrp') || b.includes('recovery')) return 'twrp';
   if (b.includes('csm') || b.includes('biscuit')) return 'android';
   return 'unknown';
+}
+
+// Whether a reconnected Echo is in the wrong mode for the step. A serial step
+// has no ADB mode: its restore reconnects in TWRP on purpose.
+function _wrongMode(want, got) {
+  return (want === 'twrp' || want === 'android') && got !== 'unknown' && got !== want;
+}
+
+// How to reach TWRP from a running FireOS. The button is only proven on the
+// Dot 2nd gen, so another board is not told to pull its power and hold one.
+function _twrpRoute(board) {
+  const cmd = 'Run `uvx firebreak@latest twrp` on the computer that unlocked the Echo';
+  if (board === 'radar' || board === 'donut')
+    return `${cmd}. If that fails, leave it plugged in and read EchoMuse's rooting guide first.`;
+  return `${cmd}, or on an Echo Dot 2nd gen unplug it, hold + (volume up) after `
+       + 'firebreak\'s default unlock or mute after `unlock fireos5`, and plug it back '
+       + 'in with the button held until the ring changes.';
 }
 
 const _MODE_NAME = { twrp: 'TWRP recovery', android: 'Android' };
@@ -4468,7 +4490,7 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
     const v = _wipeVerdict(probe);
     if (!v.ok) {
       throw new Error(`${v.why} The device is still in TWRP and nothing else `
-        + 'has been written. Retry this step, or wipe from TWRP\'s Wipe menu.');
+        + 'has been written. Retry this step; if it comes back, attach this log to a GitHub issue.');
     }
     if (v.cacheLeft.length) addLog(`  /cache still holds: ${v.cacheLeft.join(', ')}`, 'warn');
     // A reformat (non-data-media builds) takes media/ with it, and the install
@@ -5011,14 +5033,12 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
       // against Android, or the reverse.
       const want = STEP_MODE[step];
       const got  = _bannerMode(c.banner);
-      if (want && got !== 'unknown' && got !== want) {
+      if (_wrongMode(want, got)) {
         addLog(`Reconnected in ${_MODE_NAME[got]}, but this step needs ${_MODE_NAME[want]} `
              + `(banner "${c.banner}").`, 'error');
         addLog('Pulling the cable powers the Dot off, and a cold boot comes up in Android.', 'warn');
         if (want === 'twrp') {
-          addLog('To reach TWRP: unplug, hold mute or + (volume up), and plug back '
-               + 'in with it held until the ring changes. Which button depends on '
-               + 'your amonet version — R0rt1z2\'s XDA thread has it.', 'warn');
+          addLog(`To reach TWRP: ${_twrpRoute(provBoard)}`, 'warn');
         }
       }
     } catch (e) {
@@ -5494,9 +5514,11 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
         + 'to install EchoHome — tried the fstab entry, TWRP\'s own mount, and '
         + 'the userdata partition directly as ext4 and f2fs. Nothing has been '
         + 'written and the device is still in TWRP.\n\n'
-        + 'A userdata partition that mounts nowhere usually needs reformatting: '
-        + 'TWRP\'s Wipe → Format Data, which ERASES everything on /data. If you '
-        + 'would rather not, attach the three lines above to a GitHub issue.');
+        + 'The unlock can leave this partition blank, and FireOS formats it on '
+        + 'its first start. Restart the Echo without holding a button, leave it '
+        + 'ten minutes, then run the wizard again. If this comes back, attach '
+        + 'the lines above to a GitHub issue before you format anything: that '
+        + 'ERASES everything on /data.');
     }
     addLog(`  /data mounted`);
 
@@ -6925,9 +6947,7 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
           `This step runs in ${_MODE_NAME[wantMode]}, but the device is in `
           + `${_MODE_NAME[gotMode]} (banner "${c.banner}"). Nothing has been run. `
           + (wantMode === 'twrp'
-              ? 'Unplug, hold mute or + (volume up), and plug back in with it held '
-                + 'until the ring changes, then Reconnect. Which button depends on '
-                + 'your amonet version — R0rt1z2\'s XDA thread has it.'
+              ? `${_twrpRoute(provBoard)} Then Reconnect.`
               : 'Reboot the device to Android and Reconnect.'));
       }
       switch (STEPS[stepIdx].id) {
@@ -7163,7 +7183,7 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
             {restored && (
               <div style={{ margin: '6px 0 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--ok)', lineHeight: 1.7 }}>
-                  Device restored. Reboot it from TWRP (Reboot → System), then start the wizard again.
+                  Device restored. Unplug it and plug it back in without holding a button, and it starts the software it had before this run.
                 </div>
                 <div><Pill accent onClick={onClose}>Close</Pill></div>
               </div>
@@ -7355,26 +7375,33 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
                 <div className="em-label" style={{ marginBottom: 6 }}>The ring</div>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--text2)', lineHeight: 1.7 }}>
                   <div><strong>Blue arc growing</strong> — booting.</div>
-                  <div><strong>Two blue segments throbbing at the bottom</strong> — booted, waiting for WiFi (next step).</div>
+                  <div><strong>Two blue segments throbbing at the bottom</strong> — booted, waiting for WiFi (next step). They turn red after two minutes without WiFi. That is normal here: carry on.</div>
                   <div><strong style={{ color: 'var(--ok)' }}>Filling to the top, then white</strong> — on the network. Done.</div>
                   <div><strong style={{ color: 'var(--warn)' }}>Solid amber</strong> — restoring its last good image. Leave it.</div>
-                  <div><strong style={{ color: 'var(--warn)' }}>Red, stopped</strong> — a boot stage failed. Recoverable, below.</div>
+                  <div><strong style={{ color: 'var(--warn)' }}>One red segment partway round, not moving</strong> — a boot stage failed. Recoverable, below.</div>
                   <div><strong style={{ color: 'var(--error)' }}>One segment orbiting a full blue ring for over a minute</strong> — emOS never started. Needs you, below.</div>
                 </div>
                 {/* Kept whatever it costs in length: it asks somebody to act
                     on their own hardware, and the wrong reaction (power
                     cycling) is what makes a recoverable Echo unrecoverable. */}
                 <p style={{ fontFamily: "'DM Mono',monospace", fontSize: 10, color: 'var(--text2)', lineHeight: 1.7, margin: '10px 0 0' }}>
-                  <strong>Only two of those need you</strong> — <strong>red, stopped</strong>, or{' '}
-                  <strong>one segment orbiting a full blue ring for more than a minute</strong>.
-                  Anything else means emOS is still starting, so leave it to finish;
-                  power cycling a recoverable Echo is what turns it into a
-                  case-opening job. For either of the two: unplug it, hold{' '}
-                  <strong>mute</strong> or <strong>+</strong> (<a href="https://xdaforums.com/t/unlock-root-twrp-unbrick-amazon-echo-dot-2nd-gen-2016-biscuit.4761416/" target="_blank"
-                  rel="noreferrer">which one depends on your amonet version</a>) and plug it
-                  back in to reach TWRP, reconnect here and use{' '}
-                  <strong>Restore escrowed boot image</strong>. About ten seconds, and /data
-                  is untouched.
+                  <strong>Only two of those need you</strong> — <strong>one red segment
+                  partway round, not moving</strong>, or <strong>one segment orbiting a
+                  full blue ring for more than a minute</strong>. Anything else means emOS
+                  is still starting, so leave it to finish; power cycling a recoverable
+                  Echo is what turns it into a case-opening job.{' '}
+                  {provBoard === 'radar' || provBoard === 'donut' ? (<>
+                    For either of the two, leave it plugged in and read
+                    EchoMuse's <a href="https://github.com/wilbowes/EchoMuse/blob/main/docs/rooting.md" target="_blank" rel="noreferrer">rooting guide</a> before
+                    you touch it.
+                  </>) : (<>
+                    For either of the two, on an Echo Dot 2nd gen: unplug it, hold{' '}
+                    <strong>+</strong> after firebreak's default unlock
+                    or <strong>mute</strong> after <strong>unlock fireos5</strong>, and plug
+                    it back in with the button held until the ring changes. Reconnect here
+                    and use <strong>Restore escrowed boot image</strong>. About ten seconds,
+                    and /data is untouched.
+                  </>)}
                 </p>
               </div>
             )}
@@ -7508,8 +7535,8 @@ function ProvisionWizard({ token, onClose, knownDevices }) {
             {isDone && (
               <div style={{ margin: '6px 0 10px', display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ fontFamily: "'DM Mono',monospace", fontSize: 11, color: 'var(--ok)', lineHeight: 1.7 }}>
-                  Provisioning complete. The device has rebooted and will discover the controller via mDNS,
-                  appearing in the dashboard as a pending device within ~30s.
+                  Provisioning complete. The device has rebooted and will appear in the dashboard
+                  as a pending device within ~30s.
                 </div>
                 <div><Pill accent onClick={onClose}>Done</Pill></div>
               </div>
@@ -8183,13 +8210,13 @@ function DeviceConfigForm({ config, onChange, disabled, sections, onScopeChange,
             <Slider label="MICPGA" sub="analog gain, before the ADC" value={config.adcMicpga ?? 40} min={0} max={59} onChange={v => set('adcMicpga', v)}/>
             <Slider label="Digital gain" sub="ADC digital gain — affects wake + turns" value={config.adcDigitalGain ?? 88} min={0} max={100} onChange={v => set('adcDigitalGain', v)}/>
             <Slider label="Mic gain" sub="fixed gain on the 24-bit capture, pre-16-bit stream" value={config.micGainDb ?? 24} min={0} max={42} unit="dB" onChange={v => set('micGainDb', v)}/>
-            <Toggle label="Echo cancel (AEC)" sub="subtracts the device's own playback — wake + turns" value={config.aecEnabled ?? false} onChange={v => set('aecEnabled', v)}/>
+            <Toggle label="Echo cancel (AEC)" sub="subtracts the device's own playback — wake + turns" value={config.aecEnabled ?? true} onChange={v => set('aecEnabled', v)}/>
             <Slider label="AEC delay"
               sub={hwEchoRef
                 ? 'not used — this device has a hardware echo reference'
                 : 'playback write-to-ear latency compensation'}
               disabled={hwEchoRef}
-              value={config.aecDelayMs ?? 250} min={0} max={1000} step={10} unit="ms" onChange={v => set('aecDelayMs', v)}/>
+              value={config.aecDelayMs ?? 0} min={0} max={1000} step={10} unit="ms" onChange={v => set('aecDelayMs', v)}/>
             <Slider label="AEC tail"
               sub={hwEchoRef
                 ? 'fixed at 64ms — this device has a hardware echo reference'
@@ -8324,7 +8351,16 @@ function DeviceConfigForm({ config, onChange, disabled, sections, onScopeChange,
       <Stage n="04" title="Advanced"
         chips={<ScopeChip tone="device">Device</ScopeChip>}
         desc="The USB console, the controller's address, and the Echo's own ESPHome device. The action button, the wake word and the listening are the Voice Incubator satellite's and Home Assistant's now (EchoHome)."
-        scope={scopeEl('advanced')} dim={secStyle('advanced')}>
+        scope={scopeEl('advanced')} dim={secStyle('advanced')}
+        after={<>
+          {subHeader('SSH')}
+          {/* Per Echo, never fleet: the fleet view says where it lives. Here
+              and not in the body, which is locked while the section follows
+              the fleet, every Echo's default (EchoMuse #1415). */}
+          {sshPanel || <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
+            {scoped ? 'Needs emOS on this Echo, with an image that includes SSH.' : 'Turned on per Echo, in that Echo\'s config.'}
+          </div>}
+        </>}>
         {subHeader('USB console', true)}
         <div style={{ ...inputStyle }}>
           <PasswordField
@@ -8347,13 +8383,6 @@ function DeviceConfigForm({ config, onChange, disabled, sections, onScopeChange,
             min={0} max={90} unit="min"
             disabled={!emosFleet}
             onChange={v => set('consoleTimeoutMin', v)}/>
-        </div>
-        {subHeader('SSH')}
-        <div style={{ ...inputStyle }}>
-          {/* Per Echo, never fleet: the fleet view says where it lives. */}
-          {sshPanel || <div style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
-            {scoped ? 'Needs emOS on this Echo, with an image that includes SSH.' : 'Turned on per Echo, in that Echo\'s config.'}
-          </div>}
         </div>
         {subHeader('Controller address')}
         <div style={{ ...inputStyle }}>
@@ -9432,13 +9461,15 @@ function App() {
               }}>{ctrlRelease.notes}</pre>
               <div style={{ fontFamily:"var(--font-mono)", fontSize:'var(--fs-xs)', color:'var(--muted)',
                             marginTop:'var(--space-7)', lineHeight:1.6 }}>
-                Update it yourself, from wherever your compose file lives:
+                {isIngress()
+                  ? 'Update EchoHome in Home Assistant, as you would any other app.'
+                  : 'Update it yourself, in the folder that holds your compose file:'}
               </div>
-              <pre style={{
+              {!isIngress() && <pre style={{
                 fontFamily:"var(--font-mono)", fontSize:'var(--fs-sm)', color:'var(--lcd-green)',
                 background:'rgba(0,0,0,0.35)', border:'1px solid rgba(0,0,0,0.5)',
                 borderRadius:'var(--radius-md)', padding:'var(--space-5) var(--space-6)', margin:'var(--space-4) 0 0', overflowX:'auto',
-              }}>docker compose pull &amp;&amp; docker compose up -d</pre>
+              }}>{CTRL_UPDATE_COMMAND}</pre>}
               {ctrlRelease.release_url && (
                 <a href={ctrlRelease.release_url} target="_blank" rel="noreferrer"
                    style={{ fontFamily:"var(--font-mono)", fontSize:'var(--fs-xs)', color:'var(--muted)',

@@ -116,6 +116,7 @@ jobs:
           node controller/tests/wizard_log_class.test.mjs
           node controller/tests/wizard_mode.test.mjs
           node controller/tests/wizard_step_failure.test.mjs
+          node controller/tests/config_copy.test.mjs
           node controller/tests/web_usb_blocked.test.mjs
           node controller/tests/adb_auth.test.mjs
           node controller/tests/emos_md5.test.mjs
@@ -457,7 +458,6 @@ jobs:
           docker run -d --name em-ci \
             -e SERVER_IP=127.0.0.1 \
             -e DB_PATH=/app/data/echomuse.db \
-            -e DEVICE_APPROVAL=strict \
             -v /tmp/em-ci-data:/app/data \
             echomuse-controller:ci
           # 90s: a first start generates the CA and runs every migration on
@@ -523,7 +523,6 @@ jobs:
           docker run -d --name em-uat --network em-uat-net \
             -e SERVER_IP=127.0.0.1 \
             -e DB_PATH=/app/data/echomuse.db \
-            -e DEVICE_APPROVAL=strict \
             -v /tmp/em-uat-data:/app/data \
             echomuse-controller:uat
           # 90s, the same budget and the same reason as controller-imports: a
