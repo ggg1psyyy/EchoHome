@@ -80,14 +80,14 @@ func (s *Server) runTimers(gen int, spec AnimSpec) {
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	for {
-		if !s.animCurrent(gen) {
-			return
-		}
 		var elapsed time.Duration
 		if !spec.TimersPaused {
 			elapsed = time.Since(start)
 		}
-		s.SetLEDs(timersFrame(spec.Timers, spec.TimerScaleMs, elapsed, int(elapsed/time.Second), spec.TimersPaused), boolPtr(false))
+		frame := timersFrame(spec.Timers, spec.TimerScaleMs, elapsed, int(elapsed/time.Second), spec.TimersPaused)
+		if !s.paintIfCurrent(gen, frame, boolPtr(false)) {
+			return
+		}
 		<-ticker.C
 	}
 }

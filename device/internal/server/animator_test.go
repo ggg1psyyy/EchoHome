@@ -2,7 +2,11 @@ package server
 
 import (
 	"math"
+	"sync"
 	"testing"
+	"time"
+
+	"github.com/wilbowes/EchoMuse/pkg/led"
 )
 
 func TestSpinFrame(t *testing.T) {
@@ -135,5 +139,37 @@ func TestMeterCurveIsVisiblyVaried(t *testing.T) {
 	// And full scale must not clip below full brightness.
 	if p := perceived(1.0); p < 0.99 {
 		t.Fatalf("peak not full brightness: %.3f", p)
+	}
+}
+
+// A frame already on its way to the ring when its animation ends must not land
+// after the clear: the goroutine that painted it is gone, so it stayed lit for
+// good. Whatever takes the ring over waits for it.
+func TestAFrameInFlightNeverOutlivesItsAnimation(t *testing.T) {
+	green := []([3]uint8){{0, 180, 0}, {0, 180, 0}}
+	for _, pattern := range []string{"spin", "pulse"} {
+		for name, clear := range map[string]func(*Server){
+			"the satellite goes idle": func(s *Server) { s.StartAnim(AnimSpec{Pattern: "off"}) },
+			"the controller paints":   func(s *Server) { s.StopAnim(); s.SetLEDs(blackFrame(), nil) },
+		} {
+			t.Run(pattern+": "+name, func(t *testing.T) {
+				painting := make(chan struct{})
+				var once sync.Once
+				ring := &recordingRing{before: func(l led.Led) {
+					if l.G != 0 {
+						once.Do(func() { close(painting) })
+						time.Sleep(20 * time.Millisecond)
+					}
+				}}
+				s := testServer(ring)
+				s.StartAnim(AnimSpec{Pattern: pattern, Colors: green, PeriodMs: 10, TTLSec: 30})
+				<-painting
+				clear(s)
+				time.Sleep(60 * time.Millisecond)
+				if got := ring.last(); got.G != 0 {
+					t.Fatalf("the last frame is still lit: %+v", got)
+				}
+			})
+		}
 	}
 }

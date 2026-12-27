@@ -114,6 +114,12 @@ func resolveMeter(spec AnimSpec) (attack, decay, floor, gamma, ref, curve float6
 // animator owns the ring animation goroutine. One animation at a time; a
 // new spec (or Stop) atomically replaces the current one via generation
 // counting, so a stale goroutine can never paint over its successor.
+//
+// That holds only because a frame is painted under the same lock that changes
+// the generation (paintIfCurrent). Checked first and painted after, a frame
+// could land just behind the clear that ended its animation, and with the
+// goroutine gone nothing ever took it off the ring (EchoMuse #1440). Nothing
+// SetLEDs calls may take this lock.
 type animator struct {
 	mu  sync.Mutex
 	gen int
@@ -130,9 +136,9 @@ func (s *Server) StartAnim(spec AnimSpec) {
 
 	switch spec.Pattern {
 	case "off":
-		s.SetLEDs(blackFrame(), boolPtr(false))
+		s.paintIfCurrent(gen, blackFrame(), boolPtr(false))
 	case "solid":
-		s.SetLEDs(paletteFrame(spec.Colors), boolPtr(spec.Listening))
+		s.paintIfCurrent(gen, paletteFrame(spec.Colors), boolPtr(spec.Listening))
 		if spec.TTLSec > 0 {
 			go s.animExpiry(gen, time.Duration(spec.TTLSec)*time.Second)
 		}
@@ -146,7 +152,7 @@ func (s *Server) StartAnim(spec AnimSpec) {
 		go s.runTimers(gen, spec)
 	default:
 		log.Printf("StartAnim: unknown pattern %q — clearing ring", spec.Pattern)
-		s.SetLEDs(blackFrame(), boolPtr(false))
+		s.paintIfCurrent(gen, blackFrame(), boolPtr(false))
 	}
 }
 
@@ -158,22 +164,25 @@ func (s *Server) StopAnim() {
 	s.anim.mu.Unlock()
 }
 
-// animCurrent reports whether gen is still the live animation.
-func (s *Server) animCurrent(gen int) bool {
+// paintIfCurrent paints one frame of animation gen, or reports false if
+// something has replaced it.
+func (s *Server) paintIfCurrent(gen int, frame []led.Led, listening *bool) bool {
 	s.anim.mu.Lock()
 	defer s.anim.mu.Unlock()
-	return gen == s.anim.gen
+	if gen != s.anim.gen {
+		return false
+	}
+	s.SetLEDs(frame, listening)
+	return true
 }
 
 // animExpiry clears the ring when a TTL'd static frame outlives its
 // dead-man window without being replaced.
 func (s *Server) animExpiry(gen int, ttl time.Duration) {
 	time.Sleep(ttl)
-	if !s.animCurrent(gen) {
-		return
+	if s.paintIfCurrent(gen, blackFrame(), boolPtr(false)) {
+		log.Printf("led_anim: TTL expired with no replacement — clearing ring")
 	}
-	log.Printf("led_anim: TTL expired with no replacement — clearing ring")
-	s.SetLEDs(blackFrame(), boolPtr(false))
 }
 
 // runAnim renders spin/rotate frames until replaced or TTL-expired. Frames
@@ -194,17 +203,15 @@ func (s *Server) runAnim(gen int, spec AnimSpec) {
 
 	pos := 0
 	for {
-		if !s.animCurrent(gen) {
-			return
-		}
 		if !deadline.IsZero() && time.Now().After(deadline) {
-			log.Printf("led_anim: TTL expired with no replacement — clearing ring")
-			if s.animCurrent(gen) {
-				s.SetLEDs(blackFrame(), boolPtr(false))
+			if s.paintIfCurrent(gen, blackFrame(), boolPtr(false)) {
+				log.Printf("led_anim: TTL expired with no replacement — clearing ring")
 			}
 			return
 		}
-		s.SetLEDs(animFrame(spec, pos), boolPtr(false))
+		if !s.paintIfCurrent(gen, animFrame(spec, pos), boolPtr(false)) {
+			return
+		}
 		pos = (pos + 1) % 12
 		<-ticker.C
 	}
@@ -243,19 +250,17 @@ func (s *Server) runPulse(gen int, spec AnimSpec) {
 	ticker := time.NewTicker(40 * time.Millisecond)
 	defer ticker.Stop()
 	for {
-		if !s.animCurrent(gen) {
-			return
-		}
 		if !deadline.IsZero() && time.Now().After(deadline) {
-			log.Printf("led_anim: TTL expired with no replacement — clearing ring")
-			if s.animCurrent(gen) {
-				s.SetLEDs(blackFrame(), boolPtr(false))
+			if s.paintIfCurrent(gen, blackFrame(), boolPtr(false)) {
+				log.Printf("led_anim: TTL expired with no replacement — clearing ring")
 			}
 			return
 		}
 		phase := float64(time.Since(start)) / float64(cycle)
 		b := 0.15 + 0.85*(0.5-0.5*math.Cos(2*math.Pi*phase))
-		s.SetLEDs(scaleFrame(base, b), boolPtr(false))
+		if !s.paintIfCurrent(gen, scaleFrame(base, b), boolPtr(false)) {
+			return
+		}
 		<-ticker.C
 	}
 }
@@ -282,13 +287,9 @@ func (s *Server) runMeter(gen int, spec AnimSpec) {
 	ticker := time.NewTicker(40 * time.Millisecond)
 	defer ticker.Stop()
 	for {
-		if !s.animCurrent(gen) {
-			return
-		}
 		if !deadline.IsZero() && time.Now().After(deadline) {
-			log.Printf("led_anim: TTL expired with no replacement — clearing ring")
-			if s.animCurrent(gen) {
-				s.SetLEDs(blackFrame(), boolPtr(false))
+			if s.paintIfCurrent(gen, blackFrame(), boolPtr(false)) {
+				log.Printf("led_anim: TTL expired with no replacement — clearing ring")
 			}
 			return
 		}
@@ -305,7 +306,9 @@ func (s *Server) runMeter(gen int, spec AnimSpec) {
 		// target. Painting the target directly (the pre-2026-07-25
 		// behaviour) is what made the throb near-invisible.
 		b := math.Pow(floor+span*env, gamma)
-		s.SetLEDs(scaleFrame(base, b), boolPtr(false))
+		if !s.paintIfCurrent(gen, scaleFrame(base, b), boolPtr(false)) {
+			return
+		}
 		<-ticker.C
 	}
 }

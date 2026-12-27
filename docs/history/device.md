@@ -1417,6 +1417,13 @@ Volume persists through reboots **controller-side**: every device `volume_state`
   ignored while muted, answered unmuted. Restart, reboot and power-cut checks
   not yet done.
 
+- **2026-12-27: EchoMuse's ring pointer (bf9ff6b, #1451) is not taken.** It
+  points the ring at the voice (SRP-PHAT over 3.5 s) where the old voice
+  mode's ring showed the locked microphone. EchoHome's ring shows the
+  satellite's states and nothing calls `SetDirectionLEDs`, so there is no
+  direction to correct. If a direction is ever wanted on the ring, that commit
+  is the working method: 28 right, 0 wrong, 8 plain of 36 on EchoMuse's Dot 2.
+
 ## LED priority system
 
 
