@@ -130,3 +130,14 @@ def test_an_unlisted_curl_fails():
 def test_a_check_that_misses_unlisted_files_fails():
     df = DOCKERFILE.read_text().replace("    find /app/static/vendor -type f | sort > /tmp/got && \\\n    diff /tmp/want /tmp/got && \\\n", "")
     assert "the check does not refuse files missing from build-downloads.sha256" in problems(df, MANIFEST.read_text())
+
+
+def test_every_curl_retries():
+    """One failed download fails the whole image build, and a release waits on
+    it: raw.githubusercontent.com did that twice on 2026-12-28 (EchoMuse)."""
+    code = "\n".join(line for line in DOCKERFILE.read_text().splitlines()
+                     if not line.lstrip().startswith("#"))
+    calls = re.findall(r"\bcurl -[^\n]*", code)
+    assert len(calls) >= 9, "the Dockerfile's curl calls were not found"
+    bare = [c for c in calls if "--retry 5 --retry-all-errors" not in c]
+    assert not bare, bare
