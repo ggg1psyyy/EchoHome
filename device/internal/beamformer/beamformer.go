@@ -146,6 +146,8 @@ type Beamformer struct {
 	// point works out where a wake word came from (pointer.go), nil on a
 	// board whose array has not been measured.
 	point *pointer
+	// playing is NotePlaying's last word.
+	playing bool
 }
 
 // New creates a Beamformer for a board's microphone array.
@@ -411,7 +413,7 @@ func (b *Beamformer) analyse(raw []byte) {
 func (b *Beamformer) analysePeriod(period []byte) {
 	b.decodeChannels(period)
 	if b.point != nil {
-		b.point.store(b.chanBuf, b.playbackIn(period))
+		b.point.store(b.chanBuf, b.playing || b.playbackIn(period))
 	}
 	b.bandDiff()
 	hfChannels := b.hfBuf
@@ -464,9 +466,17 @@ func (b *Beamformer) ForgetDirection() {
 	}
 }
 
+// NotePlaying says whether the Echo is playing during the audio about to be
+// given to Process, for a board whose loopback is not in the frame (the Dot
+// 3). Called by the goroutine that calls Process.
+func (b *Beamformer) NotePlaying(playing bool) { b.playing = playing }
+
 // playbackIn reports whether the loopback channel carries playback anywhere
-// in a period.
+// in a period; false on a board with none in the frame.
 func (b *Beamformer) playbackIn(period []byte) bool {
+	if b.echoRefCh < 0 {
+		return false
+	}
 	for o := b.sampleOff(b.echoRefCh); o+2 < len(period); o += b.frameSize {
 		if v := decodeS24Sample(period[o], period[o+1], period[o+2]); v > playbackFloor || v < -playbackFloor {
 			return true

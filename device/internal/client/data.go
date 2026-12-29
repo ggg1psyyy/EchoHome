@@ -274,6 +274,11 @@ func (d *DataClient) noteEchoRef(ref []byte) bool {
 	return false
 }
 
+// playbackHold is how long after its loopback goes quiet a Dot 3 still counts
+// as playing, for the ring's direction: a microphone batch is up to 160ms old
+// when it arrives, and the room rings on after the speaker stops.
+const playbackHold = 500 * time.Millisecond
+
 // loopbackRef is the aligned reference for this batch from a microphone
 // whose board has a separate loopback (mic.EchoAligned), or (nil, false) on
 // every other board. A nil reference with true means the aligner has not
@@ -577,6 +582,9 @@ func (d *DataClient) streamMic(stopCh <-chan struct{}) {
 			extractGain := gainLin
 			if aecArmed {
 				extractGain = gainLin / d.aecHeadroomGain()
+			}
+			if ea, ok := d.mic.(mic.EchoAligned); ok && ea.EchoAligner() != nil {
+				d.beam.NotePlaying(ea.EchoAligner().PlayedWithin(playbackHold))
 			}
 			mono, _ := d.beam.Process(raw, beamAngle, extractGain)
 

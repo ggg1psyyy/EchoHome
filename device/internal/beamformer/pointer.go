@@ -78,10 +78,11 @@ type pointer struct {
 	running sync.WaitGroup // estimates in progress, for tests to wait on
 }
 
-// newPointer returns nil for a board whose array has not been measured, or
-// whose frames cannot say when the Echo is playing.
+// newPointer returns nil for a board whose array has not been measured. A
+// measured one has a loopback, in the frame or as its own PCM (NotePlaying):
+// pkg/board's tests hold it to that.
 func newPointer(a board.MicArray) *pointer {
-	if a.RadiusMm <= 0 || a.EchoRef < 0 {
+	if a.RadiusMm <= 0 {
 		return nil
 	}
 	p := &pointer{}

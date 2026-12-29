@@ -254,6 +254,11 @@ func TestEveryCaptureStatesItsMicArray(t *testing.T) {
 		if a.EchoRef >= 0 && (a.EchoRef < a.NumMics() || a.EchoRef >= a.Channels) {
 			t.Errorf("%s: loopback ch%d is a mic or outside the frame", b.ID, a.EchoRef)
 		}
+		// Without a loopback the ring would point at the Echo's own speaker
+		// over playback.
+		if a.RadiusMm > 0 && a.EchoRef < 0 && hw.Loopback.Name == "" {
+			t.Errorf("%s: a measured array and no loopback", b.ID)
+		}
 		// A microphone the firmware reads is one mute must silence in
 		// hardware too.
 		if len(hw.MicMutes) == 0 {

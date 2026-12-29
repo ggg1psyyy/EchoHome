@@ -1428,6 +1428,18 @@ Volume persists through reboots **controller-side**: every device `volume_state`
   dropped. The marker is in the listening ring's colours (`server.PointAt`),
   not an overlay, so the volume arc's end brings it back. Checked by
   the owner on an Echo the same day: good.
+  - **The same day, half an LED off (EchoMuse 0f4860f, #1467).** v3.0.0-ea.16
+    went out with biscuit's `RingLED0` at 240, taken over from EchoMuse; three
+    LEDs read off the clock face there give 225, and our test held the mapping
+    to the old number. Both Dots' LEDs straddle the hours, so a voice between
+    two LEDs now lights both alike. The Dot 3 points too: its array is 65 mm
+    between opposite microphones, and its loopback being its own PCM, the
+    aligner says when it last carried anything (`PlayedWithin`, held 500 ms).
+    Radar still has 240, unchecked, and no direction.
+- **2026-12-29: a press during an announcement starts a call, and stays so**
+  (the owner). EchoMuse's now stops the announcement (6a7a2fc, #1464), which is
+  the more logical, but Voice Incubator's own firmware for the Voice PE starts
+  a call there, and matching it counts for more.
 
 ## LED priority system
 

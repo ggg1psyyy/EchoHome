@@ -223,8 +223,9 @@ no connection slots. **Scanning costs its own Echo's WiFi.**
 
 After a wake word the listening ring points at the voice (`beamformer/pointer.go`,
 arrival times over the 3.5 s before it; `server.PointAt`): boards with a
-measured `RadiusMm` only (biscuit), never after a press, over playback or when
-unclear. It never chooses the microphone.
+measured `RadiusMm` only (biscuit, donut), never after a press, over playback or
+when unclear. It never chooses the microphone. Both Dots' LEDs straddle the
+hours (`RingLED0` 225, 195): between two LEDs, both light (`directionLift`).
 
 The satellite paints its own states; idle is the LED Ring light (`cmd/ledring.go`,
 `ledring.json`), repainted after anything that clears the ring. With a
