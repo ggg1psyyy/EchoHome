@@ -1,0 +1,52 @@
+# EchoHome setup tool: Python dependencies
+#
+# THIS is the file to edit. requirements.txt is generated from it, with
+# every transitive dependency pinned and hashed:
+#
+#   pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in
+#
+# (pip-tools 7.6.2, Python 3.12; CI fails when the two disagree.) Install
+# with `pip install -r requirements.txt`.
+#
+# Tested with Python 3.12.
+# WebSocket server (device connections)
+websockets==17.4
+# HTTP API + dashboard server
+aiohttp==3.14.5
+# Password hashing
+bcrypt==5.1.0
+# Device-link TLS: CA + server cert generation (em_pki.py). The controller
+# runs fine without it (plain ws only, wss listener disabled) but the
+# published image always ships it.
+cryptography==51.0.1
+# mDNS advertisement (_emcontroller._tcp.local)
+#
+# Held at >=0.149.12 for three advisories against 0.148.0, all unauthenticated
+# denial of service reachable by anything on the local link — which for this
+# project is the same network segment the devices discover the controller on,
+# so the attack surface is exactly where the dependency is used:
+#   PYSEC-2026-3436  recursion blowup on chained DNS name-compression pointers
+#   PYSEC-2026-3437  unbounded log dedup retaining raw packets, keyed on the
+#                    peer's source port so every packet makes a fresh key
+#   PYSEC-2026-3435  unbounded deferred truncated-query queues, O(N) per arrival
+# None has an in-process workaround; the fix is the upgrade.
+#
+# It sat at 0.149.17 rather than 0.150.0 for a while — the smallest jump that
+# cleared all three, on a dependency the whole fleet's discovery depends on.
+# 0.150.0 now that it has had time in the wild.
+zeroconf==0.154.1
+# numpy and scipy: the Python references the firmware's output chain and
+# volume law are generated from and tested against (em_eq, em_mbc,
+# em_limiter, em_volume, em_resample). The running controller imports
+# neither since EchoHome removed its voice path; its wake word dependencies
+# (openwakeword, scikit-learn, speexdsp-ns, onnxruntime) went with it, and
+# protobuf with the vendored ESPHome API.
+#
+# numpy is held BELOW 2.4 for the CPU, not for the API (#496). numpy 2.4's
+# x86_64 wheels are built with an x86-64-v2 baseline (SSE4.2, POPCNT), so
+# on a CPU without it `import numpy` dies before our code runs — and
+# Proxmox's `kvm64` CPU type, still what many Home Assistant VMs carry, is
+# exactly such a CPU. The `CPU baseline (kvm64)` step in CI runs the built
+# image under that emulated CPU, so this is guarded rather than remembered.
+numpy==2.3.5
+scipy

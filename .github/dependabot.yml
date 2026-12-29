@@ -11,13 +11,11 @@ version: 2
 #
 # Note what Dependabot structurally cannot see here, so nobody reads a green
 # board as "everything is covered":
-#   - openwakeword is installed in the Dockerfile with --no-deps, not from
-#     requirements.txt, so its pin is invisible to the pip ecosystem below.
 #   - SpeexDSP is vendored C source in device/internal/aec/ with no package
 #     metadata at all.
 #   - ONNX Runtime is dlopen'd on the device, pinned by AAR sha256 in the
 #     asset path rather than by any manifest.
-# Those three are tracked by reading the pins, which is a human job.
+# Those two are tracked by reading the pins, which is a human job.
 
 updates:
   # ── Controller Python dependencies ──────────────────────────────────────
@@ -43,6 +41,10 @@ updates:
     # above — as an ordinary weekly PR, alongside bumps that genuinely were
     # routine. Nothing in CI can catch an inference regression, so the guard
     # has to be here or it does not exist.
+    #
+    # requirements.txt is compiled by pip-compile from requirements.in, and
+    # Dependabot recognises the header and recompiles rather than editing
+    # the lock.
     #
     # numpy is ignored on MINOR too since it was held at 2.3 (#496): 2.4+
     # wheels need an x86-64-v2 CPU and stop the add-on starting on Proxmox

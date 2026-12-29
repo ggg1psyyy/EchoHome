@@ -36,9 +36,11 @@ WORKDIR /app
 # curl is for vendoring JS dependencies.
 ARG APT_SNAPSHOT=unset
 RUN echo "apt snapshot: ${APT_SNAPSHOT}" && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
-# Install Python dependencies
+# Install Python dependencies. requirements.txt is the hash-pinned lock
+# compiled from requirements.in, so a changed file on PyPI fails the build
+# instead of installing.
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --require-hashes -r requirements.txt
 # Vendor JS dependencies — served locally, no CDN needed at runtime
 RUN mkdir -p /app/static/vendor/fonts && \
     curl -sSfL --retry 5 --retry-all-errors -o /app/static/vendor/react.min.js \

@@ -21,7 +21,9 @@ requirements.txt`, `python em_controller.py` (Python 3.12); or
 `docker-compose up --build`. Dashboard `:8768`, devices `:8767`. Env:
 `SERVER_IP` (advertised via mDNS),
 `DEBUG` — read once at import, parsed as `== "1"` (em_start writes `"0"` for
-false), also add-on option `debug`. The running controller imports no numpy
+false), also add-on option `debug`. `requirements.txt` is a
+hash-pinned lock: edit `requirements.in` and run the `pip-compile` line at its
+top (CI fails when they disagree). The running controller imports no numpy
 or scipy (`tests/test_lazy_heavy_imports.py`); they are for the Python
 references the firmware's vectors come from (`em_eq`, `em_mbc`,
 `em_limiter`, `em_volume`, `em_resample`) and their tests.
