@@ -21,12 +21,32 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "tools" / "emos_ref.json"
 OUT = ROOT / ".emos-ref"
+TRIES = 5
+
+
+def _get(url: str) -> bytes:
+    """The file at url, tried again on what passes by itself: three 503s from
+    raw.githubusercontent.com failed a CI run on 2026-12-28. Another 4xx is
+    the pin being wrong, and says so at once."""
+    for attempt in range(1, TRIES + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as r:
+                return r.read()
+        except Exception as e:
+            code = e.code if isinstance(e, urllib.error.HTTPError) else 0
+            if attempt == TRIES or (400 <= code < 500 and code not in (408, 429)):
+                raise
+            print(f"{url}: {e}; trying again", file=sys.stderr)
+            time.sleep(2 ** (attempt - 1))
+    raise AssertionError("unreachable")
 
 
 def _sha(b: bytes) -> str:
@@ -44,8 +64,7 @@ def main(argv: list[str]) -> int:
     for rel in sorted(m["files"]):
         url = f"https://raw.githubusercontent.com/{repo}/{commit}/{rel}"
         try:
-            with urllib.request.urlopen(url, timeout=60) as r:
-                data = r.read()
+            data = _get(url)
         except Exception as e:
             print(f"{rel}: not fetched from {url}: {e}", file=sys.stderr)
             bad += 1
