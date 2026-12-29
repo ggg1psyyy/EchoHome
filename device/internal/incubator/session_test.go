@@ -112,6 +112,9 @@ func connectApp(t *testing.T) (*Server, *fakeEcho, *states, *app) {
 	c, r := dial(t, s.Port())
 	t.Cleanup(func() { c.Close() })
 	readHello(t, r)
+	// dial's deadline is for the connecting: left on, a write 3 s into a test
+	// failed on a busy machine. Reads set their own (expect).
+	c.SetWriteDeadline(time.Time{})
 	waitFor(t, "the app to be connected", func() bool { return st.last().AppConnected })
 	return s, echo, st, &app{t, c, r}
 }

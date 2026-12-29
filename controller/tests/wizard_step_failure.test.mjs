@@ -60,7 +60,7 @@ check("blank line with spaces still splits", _stepFailureReason("A\n  \nB"), "A"
 check("nothing in, nothing out", _stepFailureReason(undefined), "");
 
 // A serial step printed "this step needs undefined" to someone in the middle
-// of a restore (EchoMuse #1420).
+// of a restore (EchoMuse #1431).
 check("a serial step accepts TWRP", _wrongMode("serial", "twrp"), false);
 check("a TWRP step refuses Android", _wrongMode("twrp", "android"), true);
 check("a TWRP step accepts TWRP", _wrongMode("twrp", "twrp"), false);
