@@ -38,7 +38,7 @@ jobs:
       # would skip, so it fails under CI instead — a skipped check of what is
       # written to a boot partition is not a pass.
       - name: busybox, for the emOS update's device commands
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq busybox
+        run: tools/ci/apt_install.sh busybox
       # emOS is EchoMuse's; the tests that check EchoHome against it read its
       # files at the pinned commit (tools/emos_ref.json), and fail without them.
       - name: emOS reference files, at the pinned EchoMuse commit
@@ -351,8 +351,7 @@ jobs:
       - name: CPU baseline (kvm64)
         if: steps.changed.outputs.build == 'true'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq qemu-user-static
+          tools/ci/apt_install.sh qemu-user-static
           controller/tools/cpu_baseline_check.sh echomuse-controller:pr
 
 
