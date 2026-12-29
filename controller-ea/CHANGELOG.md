@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.0.0-ea.20 (Early Access)
+
+It offers firmware v3.0.0-ea.16, whose listening ring points at the voice, and emOS v0.12. The setup tool itself is unchanged, and so is the database (still v34).
+
+### New in the firmware
+
+- **After a wake word, the listening ring gets brighter towards whoever said it** (Echo Dot 2nd gen). It stays plain after a button press, while the Echo is playing something, or when the direction is not clear.
+- **The protection against loud peaks could let go too early**, and after 12.4 hours of audio without a pause the speaker could hang. Both are fixed (EchoMuse #1463).
+
 ## 3.0.0-ea.19 (Early Access)
 
 SSH can be switched on for an Echo that follows the fleet, and the wizard no longer calls a normal ring a failure. It offers firmware v3.0.0-ea.15 (the ring can no longer stay lit after its animation ends) and emOS v0.12. The database is unchanged (still v34).
