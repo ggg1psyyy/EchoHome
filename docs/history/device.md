@@ -1426,8 +1426,8 @@ Volume persists through reboots **controller-side**: every device `volume_state`
   Here the satellite asks for it once a wake word has started a call
   (`Device.FindDirection`), and the answer belongs to that call: a late one is
   dropped. The marker is in the listening ring's colours (`server.PointAt`),
-  not an overlay, so the volume arc's end brings it back. Not yet seen on an
-  Echo here.
+  not an overlay, so the volume arc's end brings it back. Checked by
+  the owner on an Echo the same day: good.
 
 ## LED priority system
 
