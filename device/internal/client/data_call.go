@@ -39,3 +39,14 @@ func (d *DataClient) CloseCallMic() {
 	d.micActive = false
 	log.Println("[data] call microphone stopped")
 }
+
+// FindDirection works out where the wake word just heard came from; found
+// gets the angle, or is never called (beamformer.FindDirection). It returns
+// at once: a batch being processed holds the lock for tens of milliseconds.
+func (d *DataClient) FindDirection(found func(angle float64)) {
+	go func() {
+		d.pipeMu.Lock()
+		defer d.pipeMu.Unlock()
+		d.beam.FindDirection(found)
+	}()
+}

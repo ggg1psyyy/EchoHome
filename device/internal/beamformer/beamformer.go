@@ -142,6 +142,10 @@ type Beamformer struct {
 	// micBuf holds the microphones MicChannels extracts beside the one in
 	// use, reused across periods: nothing keeps them past the canceller.
 	micBuf [][]byte
+
+	// point works out where a wake word came from (pointer.go), nil on a
+	// board whose array has not been measured.
+	point *pointer
 }
 
 // New creates a Beamformer for a board's microphone array.
@@ -172,6 +176,7 @@ func New(a board.MicArray) *Beamformer {
 	for i := range b.energyHistory {
 		b.energyHistory[i] = make([]float64, n)
 	}
+	b.point = newPointer(a)
 	return b
 }
 
@@ -405,6 +410,9 @@ func (b *Beamformer) analyse(raw []byte) {
 // 512-frame period.
 func (b *Beamformer) analysePeriod(period []byte) {
 	b.decodeChannels(period)
+	if b.point != nil {
+		b.point.store(b.chanBuf, b.playbackIn(period))
+	}
 	b.bandDiff()
 	hfChannels := b.hfBuf
 
@@ -435,6 +443,36 @@ func (b *Beamformer) analysePeriod(period []byte) {
 	if b.baselineReady < 100 { // ~3.2s warmup
 		b.baselineReady++
 	}
+}
+
+// FindDirection works out, on its own goroutine, where the wake word just
+// heard came from: found gets the angle, in degrees clockwise from 12
+// o'clock, and is never called when there is none to give (a board not
+// measured, playback in the window, nothing clear). Called, like Process,
+// under the microphone path's lock.
+func (b *Beamformer) FindDirection(found func(angle float64)) {
+	if b.point != nil {
+		b.point.find(found)
+	}
+}
+
+// ForgetDirection drops the audio kept for it: the microphones were closed,
+// and what is from before is neither the room nor the voice now.
+func (b *Beamformer) ForgetDirection() {
+	if b.point != nil {
+		b.point.count = 0
+	}
+}
+
+// playbackIn reports whether the loopback channel carries playback anywhere
+// in a period.
+func (b *Beamformer) playbackIn(period []byte) bool {
+	for o := b.sampleOff(b.echoRefCh); o+2 < len(period); o += b.frameSize {
+		if v := decodeS24Sample(period[o], period[o+1], period[o+2]); v > playbackFloor || v < -playbackFloor {
+			return true
+		}
+	}
+	return false
 }
 
 // channelDirection is the direction whose microphone is ch. Only perimeter

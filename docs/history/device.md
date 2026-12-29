@@ -1417,12 +1417,17 @@ Volume persists through reboots **controller-side**: every device `volume_state`
   ignored while muted, answered unmuted. Restart, reboot and power-cut checks
   not yet done.
 
-- **2026-12-27: EchoMuse's ring pointer (bf9ff6b, #1451) is not taken.** It
-  points the ring at the voice (SRP-PHAT over 3.5 s) where the old voice
-  mode's ring showed the locked microphone. EchoHome's ring shows the
-  satellite's states and nothing calls `SetDirectionLEDs`, so there is no
-  direction to correct. If a direction is ever wanted on the ring, that commit
-  is the working method: 28 right, 0 wrong, 8 plain of 36 on EchoMuse's Dot 2.
+- **2026-12-29: the listening ring points at the voice again.** The direction
+  went with the old voice mode (f91902fd, 2026-11-18) as a side effect: its
+  beam lock fed the ring, and nothing replaced it. That one showed the locked
+  microphone, which EchoMuse measured as no direction (6 of 39 wakes near the
+  talker). The estimate is EchoMuse's bf9ff6b (#1451), arrival times over the
+  3.5 s before the wake word: 28 right, 0 wrong, 8 plain of 36 on their Dot 2.
+  Here the satellite asks for it once a wake word has started a call
+  (`Device.FindDirection`), and the answer belongs to that call: a late one is
+  dropped. The marker is in the listening ring's colours (`server.PointAt`),
+  not an overlay, so the volume arc's end brings it back. Not yet seen on an
+  Echo here.
 
 ## LED priority system
 

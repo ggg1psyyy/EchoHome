@@ -18,6 +18,10 @@ type Device interface {
 	// must not block; MicClose stops it.
 	MicOpen(deliver func(pcm []byte))
 	MicClose()
+	// FindDirection works out where the wake word just heard came from and
+	// hands found its angle, in degrees clockwise from 12 o'clock, or never
+	// calls it. It must not block, nor call found from the caller.
+	FindDirection(found func(angle float64))
 	// Play queues one period of PeriodBytes, blocking while the plane is
 	// full: the app is paced by not reading the socket faster than that.
 	Play(period []byte) error
@@ -150,6 +154,10 @@ type call struct {
 	// the command is processed (voice_incubator DESIGN.md, People). Nil when
 	// nobody was recognized or no voice is enrolled: the scene's own.
 	speaker *[3]uint8
+	// direction is where its wake word came from, in degrees clockwise from
+	// 12 o'clock, once the Echo has worked it out: the listening ring points
+	// there. Nil for none: a press, an answer to a question, not clear.
+	direction *float64
 }
 
 // push hands a chunk to the call's sender, or drops and counts it.

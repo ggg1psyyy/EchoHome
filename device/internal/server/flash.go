@@ -8,7 +8,7 @@ import (
 )
 
 // flashState is the ring's one-shot acknowledgement. While a flash is up,
-// SetLEDs and SetDirectionLEDs record their frames but do not paint, so the
+// SetLEDs records its frames but does not paint, so the
 // link pulse (every 50ms) and the animator cannot cut it short.
 type flashState struct {
 	gen    uint64

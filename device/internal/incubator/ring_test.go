@@ -442,3 +442,53 @@ func TestOnlyAColorCountsAsTheSpeakers(t *testing.T) {
 		t.Error("the top of the range is a color")
 	}
 }
+
+// The wake word's direction arrives a moment after the call began: the
+// listening ring is painted again with it, and no other ring has it.
+func TestTheListeningRingPointsWhereTheWakeWordCameFrom(t *testing.T) {
+	s, echo, _, a := connectApp(t)
+	blob := nabuBlob(t)
+	a.push(header("okay_nabu", blob), blob)
+	say(t, s, echo, nabuSpeech(t))
+	a.expect(CallStart)
+	waitFor(t, "the direction to be asked for", func() bool { return echo.count(&echo.finds) == 1 })
+	rings(t, echo, RingListening)
+	if echo.lastView().Direction != nil {
+		t.Fatal("a direction before there was one")
+	}
+	echo.mu.Lock()
+	found := echo.found
+	echo.mu.Unlock()
+	found(120)
+	rings(t, echo, RingListening, RingListening)
+	if d := echo.lastView().Direction; d == nil || *d != 120 {
+		t.Fatalf("the ring points at %v, want 120", d)
+	}
+	event(a, "processing", `{}`)
+	rings(t, echo, RingListening, RingListening, RingThinking)
+	if echo.lastView().Direction != nil {
+		t.Fatal("the thinking ring has a direction")
+	}
+
+	// Late, once the Echo no longer listens, or for a call that is over: the
+	// next call's ring stays plain.
+	found(30)
+	a.send(Hangup, nil)
+	waitFor(t, "the call to end", func() bool {
+		sess := s.session()
+		sess.mu.Lock()
+		defer sess.mu.Unlock()
+		return sess.call == nil
+	})
+	s.Press()
+	a.expect(CallStart)
+	waitFor(t, "listening again", func() bool { return echo.lastView().State == RingListening })
+	before := len(echo.shown())
+	found(30)
+	if v := echo.lastView(); v.Direction != nil || len(echo.shown()) != before {
+		t.Fatalf("an old call's direction reached this one: %+v", v)
+	}
+	if echo.count(&echo.finds) != 1 {
+		t.Fatal("a press asked for a direction: nobody has spoken")
+	}
+}

@@ -3,13 +3,11 @@ package server
 import (
 	"golang.org/x/sys/unix"
 	"log"
-	"math"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	internalLed "github.com/wilbowes/EchoMuse/internal/bindings/led"
-	"github.com/wilbowes/EchoMuse/pkg/board"
 	"github.com/wilbowes/EchoMuse/pkg/buttons"
 	"github.com/wilbowes/EchoMuse/pkg/led"
 	"github.com/wilbowes/EchoMuse/pkg/mic"
@@ -43,7 +41,7 @@ type Server struct {
 	baseLEDsMu sync.Mutex
 
 	// listeningLEDs is true when the controller has set the solid green
-	// listening ring — the only state where direction overlay is shown.
+	// listening ring. Where it points is in its colours (PointAt).
 	listeningLEDs bool
 
 	// anim owns the device-rendered ring animation (led_anim messages).
@@ -411,86 +409,6 @@ func (s *Server) LEDModeSystem() { s.SetLEDMode(ledModeSystem) }
 
 // LEDModeDirection releases the LED ring back to the beamformer arc.
 func (s *Server) LEDModeDirection() { s.SetLEDMode(ledModeDirection) }
-
-// SetDirectionLEDs overlays a direction marker onto the current LED ring state.
-// ringLEDFor is the LED nearest angleDeg on a 12-LED ring whose LED 0 sits at
-// led0 degrees, both clockwise from 12 o'clock. Biscuit's LEDs sit on the
-// hours (240); the Dot 3's straddle them (195), so a microphone on the hour
-// lands halfway and takes the LED clockwise of it, its neighbour lit beside.
-func ringLEDFor(angleDeg, led0 float64) int {
-	i := int(math.Floor((angleDeg-led0)/30+0.5)) % 12
-	if i < 0 {
-		i += 12
-	}
-	return i
-}
-
-func (s *Server) SetDirectionLEDs(angleDeg float64) {
-	if angleDeg < 0 {
-		return
-	}
-	// Same paint suppressions as SetLEDs: the volume arc owns the ring for
-	// its display window, the mute ring is device-sovereign, and a flash
-	// holds it briefly.
-	if s.volume.DisplayActive() || s.mute.IsMuted() || s.flashActive() || s.identifyActive() {
-		return
-	}
-
-	s.baseLEDsMu.Lock()
-	listening := s.listeningLEDs
-	s.baseLEDsMu.Unlock()
-	if !listening {
-		return
-	}
-
-	lc := s.gatedLED()
-	if lc == nil {
-		return
-	}
-
-	const nLEDs = 12
-	primary := ringLEDFor(angleDeg, board.CurrentLayout().RingLED0)
-	secondary := (primary + 1) % nLEDs
-	tertiary := (primary + nLEDs - 1) % nLEDs
-
-	s.baseLEDsMu.Lock()
-	base := s.baseLEDs
-	s.baseLEDsMu.Unlock()
-
-	leds := make([]led.Led, nLEDs)
-	for i := range leds {
-		leds[i] = base[i]
-		leds[i].ID = i
-	}
-
-	// Scene-agnostic highlight: brighten the base ring colour toward white
-	// rather than painting hardcoded green — the listening ring can be any
-	// colour now (LED scenes), and a green marker on e.g. a crimson ring
-	// read as a glitch. Primary gets a strong lift, neighbours a soft one.
-	brighten := func(l led.Led, add int) led.Led {
-		l.R = clampAdd(l.R, add)
-		l.G = clampAdd(l.G, add)
-		l.B = clampAdd(l.B, add)
-		return l
-	}
-	leds[primary] = brighten(base[primary], 150)
-	leds[secondary] = brighten(base[secondary], 60)
-	leds[tertiary] = brighten(base[tertiary], 60)
-	leds[primary].ID, leds[secondary].ID, leds[tertiary].ID = primary, secondary, tertiary
-
-	if err := lc.SetLEDs(leds...); err != nil {
-		log.Printf("SetDirectionLEDs error: %v", err)
-	}
-}
-
-// clampAdd adds delta to v, clamping to 255.
-func clampAdd(v uint8, delta int) uint8 {
-	result := int(v) + delta
-	if result > 255 {
-		return 255
-	}
-	return uint8(result)
-}
 
 // SetLEDs applies LED state directly — called by the controller client.
 //

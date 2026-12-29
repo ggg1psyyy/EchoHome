@@ -68,6 +68,10 @@ type RingView struct {
 	// Speaker is the identified speaker's color while the command is
 	// processed (RingThinking); nil: the scene's own.
 	Speaker *[3]uint8
+	// Direction is where the wake word came from, in degrees clockwise from
+	// 12 o'clock, while the command is listened to (RingListening); nil: not
+	// known.
+	Direction *float64
 }
 
 // TimerView is the app's last timer_progress (timers.progress): up to
@@ -165,6 +169,7 @@ type shownKey struct {
 	night   bool
 	timers  int
 	speaker [4]uint8 // the speaker's color while thinking, [3] set when there is one
+	pointed bool     // the listening ring has its direction: it gets one at most
 }
 
 // showLocked hands the ring its state if it, night mode, or the timers it
@@ -184,6 +189,7 @@ func (s *session) showLocked() {
 	if sp := s.speakerLocked(r); sp != nil {
 		k.speaker = [4]uint8{sp[0], sp[1], sp[2], 1}
 	}
+	k.pointed = s.directionLocked(r) != nil
 	if k == s.shownKey {
 		return
 	}
@@ -198,6 +204,28 @@ func (s *session) speakerLocked(r Ring) *[3]uint8 {
 		return nil
 	}
 	return s.call.speaker
+}
+
+// directionLocked is where the wake word came from, while the ring shows the
+// Echo listening. s.mu held.
+func (s *session) directionLocked(r Ring) *float64 {
+	if r != RingListening || s.call == nil {
+		return nil
+	}
+	return s.call.direction
+}
+
+// pointAt is c's direction, which arrives a moment after the call began: the
+// listening ring is painted again with it. Too late, the call over or no
+// longer listening, it is dropped.
+func (s *session) pointAt(c *call, angle float64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.call != c || !c.listening {
+		return
+	}
+	c.direction = &angle
+	s.showLocked()
 }
 
 // speakerColor reads the ring color from a `processing` event's data
@@ -220,7 +248,7 @@ func speakerColor(data json.RawMessage) *[3]uint8 {
 }
 
 func (s *session) viewLocked(r Ring) RingView {
-	v := RingView{State: r, Night: s.night, Speaker: s.speakerLocked(r)}
+	v := RingView{State: r, Night: s.night, Speaker: s.speakerLocked(r), Direction: s.directionLocked(r)}
 	if r == RingTimers {
 		v.Timers = s.timers
 	}

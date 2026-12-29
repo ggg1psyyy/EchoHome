@@ -521,6 +521,10 @@ func (d *DataClient) streamMic(stopCh <-chan struct{}) {
 	ch := d.mic.Subscribe()
 	defer d.mic.Unsubscribe(ch)
 
+	d.pipeMu.Lock()
+	d.beam.ForgetDirection()
+	d.pipeMu.Unlock()
+
 	cfg := config.Get()
 	// The beamformer is never locked now, so it always reads the wake mic
 	// and the steering angle has nothing to steer (-1: none).

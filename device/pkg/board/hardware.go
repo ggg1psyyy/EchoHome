@@ -214,6 +214,10 @@ type MicArray struct {
 	// Centre is the centre microphone's channel, the one the wake word
 	// listens on by default; -1 when the board has none.
 	Centre int
+	// RadiusMm is the edge microphones' distance from the centre, which the
+	// ring's direction is worked out from (beamformer/pointer.go). 0: not
+	// measured on this board, and no direction is shown.
+	RadiusMm float64
 	// EchoRef is a channel carrying the device's own playback in the same
 	// frame as the microphones, -1 when there is none.
 	EchoRef int
@@ -256,9 +260,18 @@ var biscuitMics = MicArray{
 	Perimeter: []Mic{
 		{0, 330}, {1, 30}, {2, 90}, {3, 150}, {4, 210}, {5, 270},
 	},
-	Centre:  6,
-	EchoRef: 8,
+	Centre:   6,
+	RadiusMm: 36,
+	EchoRef:  8,
 }
+
+// radarMics is biscuit's array with no direction: its microphones' distances
+// have not been checked in radar's case.
+var radarMics = func() MicArray {
+	m := biscuitMics
+	m.RadiusMm = 0
+	return m
+}()
 
 // BiscuitMics is biscuit's array, for tools that read biscuit's captures.
 func BiscuitMics() MicArray { return biscuitMics }
@@ -343,7 +356,7 @@ var radarHardware = &Hardware{
 	RingLED0:   240,
 	Capture:    PCM{Name: "TLV320AIC3101 Capture"},
 	Playback:   PCM{Name: "TLV320AIC3204 Playback"},
-	Mics:       biscuitMics,
+	Mics:       radarMics,
 	MicMutes:   tlvMicMutes,
 	Routes:     tlvRoutes,
 	InputGains: tlvInputGains,

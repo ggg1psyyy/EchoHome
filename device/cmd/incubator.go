@@ -58,6 +58,9 @@ type echoParts struct {
 
 func (e *echoParts) MicOpen(deliver func([]byte)) { e.dc.OpenCallMic(deliver) }
 func (e *echoParts) MicClose()                    { e.dc.CloseCallMic() }
+func (e *echoParts) FindDirection(found func(float64)) {
+	e.dc.FindDirection(found)
+}
 
 func (e *echoParts) Play(period []byte) error {
 	incubatorOwnsVoice.Store(true)
@@ -153,6 +156,9 @@ func (e *echoParts) Show(v incubator.RingView) {
 		// At night dim and warm, a ringing timer as bright as ever.
 		if v.Night && r != incubator.RingTimer && spec.Pattern != "off" {
 			spec.Colors = nightColors(spec)
+		}
+		if v.Direction != nil {
+			spec = server.PointAt(spec, *v.Direction, v.Night)
 		}
 	}
 	if r == incubator.RingSpeaking || r == incubator.RingAnnouncement || r == incubator.RingTimer {

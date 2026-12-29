@@ -274,8 +274,10 @@ func (s *session) wakeHeard(d mixednet.Detection, n uint64) {
 	info := CallStartInfo{WakeWord: d.WakeWord, PrerollBytes: len(pre),
 		Probability: &p, MaxProbability: &m, Cutoff: &cut}
 	started := s.startLocked(info, pre, n)
+	c := s.call
 	s.mu.Unlock()
 	if started {
+		s.dev.FindDirection(func(angle float64) { s.pointAt(c, angle) })
 		if n := s.wake.dropped.Swap(0); n > 0 {
 			log.Printf("[incubator] %d microphone bytes dropped before this call", n)
 		}

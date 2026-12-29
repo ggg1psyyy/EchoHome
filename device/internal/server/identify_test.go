@@ -128,22 +128,21 @@ func TestIdentifyOverridesTheVolumeArcButTheLevelStillApplies(t *testing.T) {
 	}
 }
 
-func TestIdentifyOverridesFlashAndDirection(t *testing.T) {
+func TestIdentifyOverridesFlashAndListening(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 	s.StartIdentify(300 * time.Millisecond)
 	from := len(ring.allFrames())
 
 	s.Flash(200, 200, 200, 20*time.Millisecond)
-	s.SetLEDs(frame(0, 200, 0), nil) // listening ring, so direction would paint
-	s.SetDirectionLEDs(90)
+	s.SetLEDs(frame(0, 200, 0), nil)
 	time.Sleep(120 * time.Millisecond)
 
 	if anyFrame(ring, from, func(l led.Led) bool { return l.R == 200 && l.G == 200 }) {
 		t.Fatal("a flash painted over identify")
 	}
 	if anyFrame(ring, from, func(l led.Led) bool { return l.G == 200 && l.R == 0 }) {
-		t.Fatal("the listening ring or direction arc painted over identify")
+		t.Fatal("the listening ring painted over identify")
 	}
 }
 

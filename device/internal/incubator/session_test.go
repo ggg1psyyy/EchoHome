@@ -31,10 +31,20 @@ type fakeEcho struct {
 	musicPresses int
 	annStops     int // StopAnnouncement calls
 	chimes       int // IntercomChime calls
+	// found is the last FindDirection's, for the test to answer; finds
+	// counts them.
+	found func(float64)
+	finds int
 }
 
 func (f *fakeEcho) MicOpen(d func([]byte)) { f.mu.Lock(); f.deliver = d; f.opens++; f.mu.Unlock() }
 func (f *fakeEcho) MicClose()              { f.mu.Lock(); f.closes++; f.mu.Unlock() }
+func (f *fakeEcho) FindDirection(found func(float64)) {
+	f.mu.Lock()
+	f.found = found
+	f.finds++
+	f.mu.Unlock()
+}
 func (f *fakeEcho) Play(p []byte) error {
 	f.mu.Lock()
 	b := f.block

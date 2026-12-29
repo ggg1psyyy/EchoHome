@@ -221,6 +221,11 @@ no connection slots. **Scanning costs its own Echo's WiFi.**
 
 ## LED ring
 
+After a wake word the listening ring points at the voice (`beamformer/pointer.go`,
+arrival times over the 3.5 s before it; `server.PointAt`): boards with a
+measured `RadiusMm` only (biscuit), never after a press, over playback or when
+unclear. It never chooses the microphone.
+
 The satellite paints its own states; idle is the LED Ring light (`cmd/ledring.go`,
 `ledring.json`), repainted after anything that clears the ring. With a
 controller, `led_anim` scenes animate locally (`internal/server/animator.go`);
