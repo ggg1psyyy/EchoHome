@@ -1455,7 +1455,8 @@ Volume persists through reboots **controller-side**: every device `volume_state`
 - **2026-12-31: Identify also sounds, and can be stopped** (the owner). It was
   30 s of flashing that nothing ended and that says nothing of an Echo out of
   sight. Now 30 s of light, 15 s of light and chime; the action button ends it.
-  The setup tool is not told of that press, so its Identify stays clickable.
+  The setup tool was not told of that press in v3.0.0-ea.17, so its Identify
+  stays clickable; since then the Echo reports it (`identify_state`).
 - **2026-12-29: a press during an announcement starts a call, and stays so**
   (the owner). EchoMuse's now stops the announcement (6a7a2fc, #1464), which is
   the more logical, but Voice Incubator's own firmware for the Voice PE starts

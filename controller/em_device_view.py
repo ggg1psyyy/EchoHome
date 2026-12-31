@@ -212,12 +212,10 @@ def merge_device(row, boot: dict | None = None) -> dict:
         # The device's owner held its button and it is waiting for Approve.
         "pairRequest":      em_pairing.pending_request(device_id),
         # What this firmware can be asked to do, by capability rather than by
-        # version comparison. Drives whether the dashboard OFFERS on-device
-        # scoring: a toggle that silently does nothing on old firmware is worse
-        # than no toggle, because it looks like the feature is broken.
-        # Separate from shadow: firmware in the field scores and reports without
-        # being able to act on it; offered "on", it would never answer.
+        # version comparison: a control that silently does nothing on old
+        # firmware is worse than none, because it looks broken.
         "identifyRingCapable": getattr(live, "identify_ring_capable", False) if live else False,  # gates the Identify button (#860)
+        "identifying":      getattr(live, "identifying", None) if live else None,
         "identifySoundCapable": "identify_sound" in (getattr(live, "capabilities", None) or []),
         "incubatorSatelliteCapable": "incubator_satellite" in (getattr(live, "capabilities", None) or []) if live else False,
         "incubatorStandaloneCapable": em_incubator.STANDALONE_CAPABILITY in (getattr(live, "capabilities", None) or []) if live else False,

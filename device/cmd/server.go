@@ -525,6 +525,7 @@ func main() {
 		// change callback sends the report instead.
 		muted := s.IsMuted()
 		controlClient.SendMuteState(muted)
+		s.ReportIdentify()
 		// What the microphone does, for the dashboard's privacy line: a
 		// restarted controller has no record of it.
 		reportListenState(controlClient)
@@ -609,6 +610,7 @@ func main() {
 		level := max(s.VolumeLevel(), server.PercentToLevel(identifyMinPercent))
 		return cue.IdentifyChime(speakerRate, pcmSpeaker.CueGain(level))
 	}, pcmSpeaker.PlayCue)
+	s.OnIdentifyChange(controlClient.SendIdentifyState)
 	controlClient.OnIdentify(s.Identify)
 
 	controlClient.OnSendspinToken(sendspinToken)

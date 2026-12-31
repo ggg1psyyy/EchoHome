@@ -51,6 +51,8 @@ type identifyState struct {
 	render func() []float64
 	play   func([]float64)
 
+	report func(active bool) // told when it starts and when it ends
+
 	swallow bool // the press that ended it: its release goes nowhere either
 }
 
@@ -59,6 +61,28 @@ func (s *Server) SetIdentifySound(render func() []float64, play func([]float64))
 	s.identifyMu.Lock()
 	s.identify.render, s.identify.play = render, play
 	s.identifyMu.Unlock()
+}
+
+// OnIdentifyChange has f told when Identify starts and when it ends.
+func (s *Server) OnIdentifyChange(f func(active bool)) {
+	s.identifyMu.Lock()
+	s.identify.report = f
+	s.identifyMu.Unlock()
+}
+
+// ReportIdentify tells f whether Identify runs. One report at a time, each
+// reading the state itself, so the last one sent is always the truth however a
+// start and a press cross. It writes to the link: never from a painter or the
+// button's own goroutine.
+func (s *Server) ReportIdentify() {
+	s.identifyReportMu.Lock()
+	defer s.identifyReportMu.Unlock()
+	s.identifyMu.Lock()
+	report, active := s.identify.report, s.identify.active
+	s.identifyMu.Unlock()
+	if report != nil {
+		report(active)
+	}
 }
 
 func (s *Server) identifyActive() bool {
@@ -151,6 +175,7 @@ func (s *Server) StartIdentify(quiet, d time.Duration) {
 		log.Printf("identify LED set failed: %v", err)
 	}
 	go s.runIdentify(gen, start, lc)
+	go s.ReportIdentify()
 }
 
 func (s *Server) runIdentify(gen uint64, start time.Time, lc led.Controller) {
@@ -244,6 +269,7 @@ func (s *Server) IdentifyButton(down bool) bool {
 // whose window is still open was dropped, so it is repainted; its own expiry
 // then hands back as usual.
 func (s *Server) finishIdentify() {
+	go s.ReportIdentify()
 	if s.volume.DisplayActive() {
 		s.volume.showLEDs(s.volume.Get())
 		return

@@ -18,11 +18,14 @@ it, and the dashboard shows the control disabled with that reason: sending
 `led_anim` instead would share a layer with turns and replies, which paint
 over it.
 
-Pure: the decision, with no sockets. The route in em_routes_devices asks
-`decide()`, and acts only on `OK`.
+The route in em_routes_devices asks `decide()`, which is pure, and acts only on
+`OK`. The Echo says when it starts and ends (`identify_state`); firmware from
+before that says nothing, and the dashboard goes by its own timer.
 """
 
 from __future__ import annotations
+
+import em_events
 
 OK = "ok"
 NOT_CONNECTED = "not_connected"
@@ -58,3 +61,13 @@ def decide(*, connected: bool, identify_ring_capable: bool) -> str:
     if not identify_ring_capable:
         return NO_IDENTIFY
     return OK
+
+
+async def on_identify_state(device, msg: dict) -> None:
+    """em_controller's handler for identify_state: whether the Echo is
+    identifying itself, which its own button can end."""
+    if not isinstance(msg.get("active"), bool):
+        return
+    device.identifying = msg["active"]
+    await em_events.push({"type": "device_update", "device_id": device.device_id,
+                          "state": {"identifying": device.identifying}})

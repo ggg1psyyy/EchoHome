@@ -371,3 +371,55 @@ func TestIdentifyAgainStartsWithTheQuietPart(t *testing.T) {
 	}
 	s.StopIdentify()
 }
+
+// Every end is reported, the button's and its own; asking again is neither.
+func TestIdentifyReportsItsStartAndItsEnd(t *testing.T) {
+	for name, end := range map[string]func(*Server){
+		"the button":   func(s *Server) { s.IdentifyButton(true) },
+		"its own time": func(s *Server) { s.StartIdentify(time.Hour, 0) },
+	} {
+		s := testServer(&recordingRing{})
+		got := make(chan bool, 8)
+		s.OnIdentifyChange(func(active bool) { got <- active })
+		want := func(active bool) {
+			t.Helper()
+			select {
+			case a := <-got:
+				if a != active {
+					t.Fatalf("%s: reported %v, want %v", name, a, active)
+				}
+			case <-time.After(2 * time.Second):
+				t.Fatalf("%s: %v was never reported", name, active)
+			}
+		}
+		s.StartIdentify(time.Hour, time.Hour)
+		want(true)
+		s.StartIdentify(time.Hour, time.Hour)
+		end(s)
+		want(false)
+		if len(got) != 0 {
+			t.Fatalf("%s: a report too many: %v", name, <-got)
+		}
+	}
+}
+
+// A report that is slow on the link cannot hold up the button or the ring, and
+// the last one sent is the state.
+func TestASlowIdentifyReportHoldsNothingUp(t *testing.T) {
+	s := testServer(&recordingRing{})
+	gate, got := make(chan struct{}), make(chan bool, 8)
+	s.OnIdentifyChange(func(active bool) { <-gate; got <- active })
+	s.StartIdentify(time.Hour, time.Hour)
+	done := make(chan struct{})
+	go func() { s.IdentifyButton(true); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the button waited for the report")
+	}
+	close(gate)
+	<-got
+	if last := <-got; last {
+		t.Fatal("the last report says it still runs")
+	}
+}

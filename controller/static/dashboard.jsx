@@ -1395,6 +1395,13 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
     ? (isAdmin ? ['status', 'config', 'console', 'updates', 'logs'] : ['status', 'config', 'logs'])
     : ['approve'];
 
+  // What the Echo says about it wins over the timer: null is an Echo that is
+  // gone or whose firmware never says.
+  useEffect(() => {
+    if (device.identifying !== true) clearTimeout(identifyTimer.current);
+    setIdentifying(device.identifying === true);
+  }, [device.identifying]);
+
   useEffect(() => {
     if (tab === 'logs') {
       setLogsLoading(true);
@@ -1485,8 +1492,9 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
   async function doIdentify() {
     // Flashes this Echo's whole ring (#860) so a row can be matched to the
     // device in front of you; after 30s it chimes as well for 15. A press of
-    // its button ends it, which this page is not told, so the button here stays
-    // usable and starts it over. The firmware takes it above everything else,
+    // its button ends it, and the Echo says so (device.identifying); the timer
+    // here is for firmware that does not. The button stays usable and starts it
+    // over. The firmware takes it above everything else,
     // muted or mid-turn included. The controller refuses with a reason only
     // when the Echo is offline or its firmware lacks identify_ring, and the
     // reason is shown, never swallowed: a button that appears to work and
@@ -9375,7 +9383,7 @@ function App() {
           console.log('[ws] device_disconnected:', msg.device_id);
           setDevices(prev => prev.map(d =>
             d.device_id === msg.device_id
-              ? { ...d, connected: false, speaking: false, listening: false, thinking: false }
+              ? { ...d, connected: false, identifying: null, speaking: false, listening: false, thinking: false }
               : d
           ));
           break;

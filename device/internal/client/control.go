@@ -1437,6 +1437,15 @@ func (c *ControlClient) SendMuteState(muted bool) {
 	})
 }
 
+// SendIdentifyState reports whether the Echo is identifying itself, so the
+// dashboard sees the button end it.
+func (c *ControlClient) SendIdentifyState(active bool) {
+	_ = c.writeJSON(map[string]interface{}{
+		"type":   "identify_state",
+		"active": active,
+	})
+}
+
 // SendAmbientLight reports a SIGNIFICANT change in room light level.
 //
 // Sent only on a real change (see als.Significant), not on a schedule: the

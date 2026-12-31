@@ -132,3 +132,31 @@ def test_identify_sends_one_bare_identify_message():
     d.send_control = send_control
     asyncio.run(d.identify())
     assert sent == [{"type": "identify"}]
+
+
+def test_the_echos_own_report_reaches_the_dashboard(monkeypatch):
+    pushed = []
+
+    async def push(event):
+        pushed.append(event)
+
+    monkeypatch.setattr(ident.em_events, "push", push)
+    d = em_controller.Device("d1", "10.0.0.1", ["identify_ring"], None)
+    assert d.identifying is None, "an Echo that never said is not one that said no"
+    handler = em_controller.CONTROL_HANDLERS["identify_state"]
+    for active in (True, False):
+        asyncio.run(handler(d, {"type": "identify_state", "active": active}))
+        assert d.identifying is active
+    assert [e["state"] for e in pushed] == [{"identifying": True}, {"identifying": False}]
+    assert {e["type"] for e in pushed} == {"device_update"}
+
+
+@pytest.mark.parametrize("bad", [{}, {"active": None}, {"active": "false"}, {"active": 1}])
+def test_a_report_that_is_no_bool_changes_nothing(monkeypatch, bad):
+    async def push(event):
+        raise AssertionError("pushed")
+
+    monkeypatch.setattr(ident.em_events, "push", push)
+    d = em_controller.Device("d1", "10.0.0.1", ["identify_ring"], None)
+    asyncio.run(ident.on_identify_state(d, bad))
+    assert d.identifying is None

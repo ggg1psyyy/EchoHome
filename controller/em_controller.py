@@ -51,6 +51,7 @@ import em_auth as auth
 import em_api as api
 import em_pki
 import em_hostip
+import em_identify
 import em_linkauth
 import em_pairing
 import em_config_types
@@ -300,6 +301,7 @@ class Device:
         # The Sendspin player's status (#89), from sendspin_status and the
         # stats tick; None while the player is off or on firmware without it.
         self.sendspin: dict | None = None
+        self.identifying: bool | None = None  # identify_state; None: never said
         # An outstanding sendspin_token_request, answered by sendspin_token.
         self.sendspin_token_waiter: asyncio.Future | None = None
         self.esphome_key_waiter: asyncio.Future | None = None
@@ -1098,6 +1100,7 @@ CONTROL_HANDLERS = {
     "ambient_light":    _on_ambient_light,
     "listen_state":     _on_listen_state,
     "mute_state":       _on_mute_state,
+    "identify_state":   em_identify.on_identify_state,
     "volume_state":     _on_volume_state,
     "stats":            _on_stats,
     "sendspin_status":  _on_sendspin_status,

@@ -59,8 +59,9 @@ type Server struct {
 	flashMu sync.Mutex
 
 	// identify is the ring's top layer (identify.go).
-	identify   identifyState
-	identifyMu sync.Mutex
+	identify         identifyState
+	identifyMu       sync.Mutex
+	identifyReportMu sync.Mutex // held over a report; taken before identifyMu
 
 	// audioLevel holds the live speaker RMS as float64 bits — written by
 	// the speaker's ALSA pump via SetAudioLevel, read by the meter anim.
