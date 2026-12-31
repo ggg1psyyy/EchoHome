@@ -104,7 +104,7 @@ func TestNoPointerFromBeforeTheMicrophonesClosed(t *testing.T) {
 	}
 }
 
-// Radar: not measured, so never a direction, and no audio kept.
+// A board not measured: never a direction, and no audio kept.
 func TestAnUnmeasuredBoardNeverPoints(t *testing.T) {
 	arr := board.BiscuitMics()
 	arr.RadiusMm = 0

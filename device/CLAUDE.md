@@ -223,7 +223,7 @@ no connection slots. **Scanning costs its own Echo's WiFi.**
 
 After a wake word the listening ring points at the voice (`beamformer/pointer.go`,
 arrival times over the 3.5 s before it; `server.PointAt`): boards with a
-measured `RadiusMm` only (biscuit, donut), never after a press, over playback or
+measured `RadiusMm` only (all three), never after a press, over playback or
 when unclear. It never chooses the microphone. Both Dots' LEDs straddle the
 hours (`RingLED0` 225, 195): between two LEDs, both light (`directionLift`).
 
