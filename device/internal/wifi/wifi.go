@@ -700,7 +700,8 @@ func Commit() {
 
 // Change switches to a new network with automatic rollback. Runs
 // synchronously (call from a goroutine); connected must report whether
-// the control WebSocket is currently registered with the controller.
+// the controller has been reached on the new network, first asked once that has
+// given an address (ControlClient.NewLink).
 // The outcome lands in TakeResult either way.
 func Change(ssidBytes []byte, psk string, connected func() bool) {
 	// Everything below reports and logs the display name; the bytes are what

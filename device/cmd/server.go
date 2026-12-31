@@ -630,7 +630,8 @@ func main() {
 	})
 
 	// WiFi change — the executor owns the whole switch/rollback sequence
-	// (internal/wifi); the reconnect gate polls IsConnected. The outcome
+	// (internal/wifi); the reconnect gate wants a link made on the new
+	// network (NewLink). The outcome
 	// is sent as wifi_result with at-least-once delivery: retried on a
 	// ticker (and by the OnConnected drain above) until the controller's
 	// wifi_commit ack clears it. IsConnected can report true against a
@@ -639,8 +640,8 @@ func main() {
 	// way while the WS looked connected the whole time.
 	controlClient.OnWifiChange(func(ssid []byte, psk string) {
 		go func() {
-			wifi.Change(ssid, psk, controlClient.IsConnected)
-			for i := 0; i < 30; i++ { // ~5 min, then give up (dashboard TTL is 4)
+			wifi.Change(ssid, psk, controlClient.NewLink())
+			for i := 0; i < 30; i++ { // ~5 min, then give up (as the dashboard does)
 				r := wifi.PendingResult()
 				if r == nil {
 					return

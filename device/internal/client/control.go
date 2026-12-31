@@ -256,11 +256,34 @@ func (c *ControlClient) SendSendspinStatus(status any) error {
 }
 
 // IsConnected reports whether the control WebSocket is registered and
-// live — the wifi change executor's "controller reachable" gate.
+// live. For a WiFi change see NewLink.
 func (c *ControlClient) IsConnected() bool {
 	c.connMu.Lock()
 	defer c.connMu.Unlock()
 	return c.conn != nil
+}
+
+// NewLink answers whether the controller has been reached since the first time
+// it is asked, which drops the link there was. A connection outlives the
+// network under it by up to wsPongWait, so after a WiFi change IsConnected says
+// yes on a network the controller is not on: 035T, moved to a phone's hotspot,
+// called that a success after 2 s and never went back (EchoMuse, 2026-12-30).
+func (c *ControlClient) NewLink() func() bool {
+	var old *websocket.Conn
+	asked := false
+	return func() bool {
+		c.connMu.Lock()
+		cur := c.conn
+		c.connMu.Unlock()
+		if !asked {
+			asked, old = true, cur
+			if old != nil {
+				old.Close() // Run redials
+			}
+			return false
+		}
+		return cur != nil && cur != old
+	}
 }
 
 var errPending = fmt.Errorf("pending approval")
