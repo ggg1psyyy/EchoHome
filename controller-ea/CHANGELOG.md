@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.0.0-ea.21 (Early Access)
+
+Identify can now find an Echo you cannot see, and the setup wizard is safer around the boot partition. It offers firmware v3.0.0-ea.17 and emOS v0.12. The database is unchanged (still v34).
+
+### New in the firmware
+
+- **Identify also makes a sound**: the ring flashes for 30 seconds, then flashes and chimes for 15 more. A press of the Echo's action button stops it at any time. An Echo on older firmware flashes for 30 seconds, as before.
+- **The listening ring points the right way**: it was half an LED off on the Echo Dot 2nd gen, and it now also works on the Echo Dot 3rd gen and the radar board (EchoMuse #1467, #1475).
+- **Reading the WiFi status no longer writes to the Echo's flash** (EchoMuse #1469).
+
+### Fixed
+
+- **Setup wizard:** a stock boot copy that was only half written is no longer trusted, and there is no Cancel while the boot partition is being written (EchoMuse #1433).
+- **WiFi change:** it is reported as successful only once the Echo has connected over the new network.
+- **An uploaded test build** made after an Early Access release keeps its full version (EchoMuse #1471).
+
+### Changed
+
+- **Identify stays clickable while it runs**; another click starts it over.
+- The Python packages in the image are pinned by checksum (EchoMuse #822).
+
 ## 3.0.0-ea.20 (Early Access)
 
 It offers firmware v3.0.0-ea.16, whose listening ring points at the voice, and emOS v0.12. The setup tool itself is unchanged, and so is the database (still v34).
