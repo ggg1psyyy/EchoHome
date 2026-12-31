@@ -2,12 +2,14 @@
 em_identify.py — "which Echo is this?": the dashboard's Identify action (#860)
 ==========================================================================
 
-Asks one Echo to take its whole ring for DURATION_S so a person standing among
-several can match a dashboard row to the device in front of them.
+Asks one Echo to take its whole ring so a person standing among several can
+match a dashboard row to the device in front of them. After 30 s it chimes as
+well for 15 (`identify_sound`), for an Echo that is out of sight; a press of its
+action button ends it at any time.
 
 The ring work is the firmware's. On an `identify` message it takes a top layer
 above every other ring owner (turns, replies, the mute ring, the volume arc,
-the link pulse) and holds it for its own 30 seconds, so there is nothing here
+the link pulse) and holds it for a time of its own, so there is nothing here
 to refuse for being muted or busy, no animation to choose and no dead-man to
 send. The mute button's own LED is a separate GPIO and keeps showing mute.
 
@@ -26,10 +28,18 @@ OK = "ok"
 NOT_CONNECTED = "not_connected"
 NO_IDENTIFY = "no_identify_ring"
 
-# How long the ring is held. The device owns the timer; this is only what the
-# dashboard shows while it runs. Keep it equal to `identifyDuration` in
-# device/internal/server/identify.go.
-DURATION_S = 30
+# How long it lasts. The device owns the timer; this is only what the dashboard
+# shows while it runs. Keep DURATION_S equal to `identifyDuration` in
+# device/internal/server/identify.go. Firmware without `identify_sound` flashes
+# for RING_ONLY_S and makes no sound.
+DURATION_S = 45
+RING_ONLY_S = 30
+
+
+def seconds(capabilities) -> int:
+    """How long an Echo announcing these capabilities identifies itself."""
+    return DURATION_S if "identify_sound" in (capabilities or []) else RING_ONLY_S
+
 
 # What the dashboard may say for each refusal, so the route and the button
 # cannot drift apart.

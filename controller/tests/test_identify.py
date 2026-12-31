@@ -1,7 +1,7 @@
 """
 Tests for em_identify: the dashboard's Identify action (#860).
 
-The firmware takes the whole ring for 30s on an `identify` message, above every
+The firmware takes the whole ring (and later chimes) on an `identify` message, above every
 other ring owner, muted or not, so the controller has only two questions: is
 the Echo connected, and does its firmware announce `identify_ring`. There is no
 fallback for older firmware.
@@ -67,9 +67,16 @@ def test_every_refusal_has_a_message_and_a_status():
     assert ident.STATUS[ident.OK] == 200
 
 
-def test_identify_lasts_thirty_seconds():
+def test_the_dashboard_shows_it_for_as_long_as_the_echo_does_it():
     # The device owns the timer; this is what the dashboard shows while it runs.
-    assert ident.DURATION_S == 30
+    src = (_sources.CONTROLLER.parent / "device/internal/server/identify.go").read_text()
+    assert f"identifyDuration = {ident.DURATION_S} * time.Second" in src
+
+
+def test_firmware_that_makes_no_sound_flashes_for_thirty_seconds():
+    assert ident.seconds(["identify_ring", "identify_sound"]) == 45
+    assert ident.seconds(["identify_ring"]) == 30
+    assert ident.seconds(None) == 30
 
 
 def test_nothing_about_the_ring_state_can_refuse_it():
@@ -104,8 +111,8 @@ def test_the_route_is_admin_only():
     assert decorators == ["auth.require_admin"]
 
 
-def test_the_route_reports_the_thirty_seconds():
-    assert "em_identify.DURATION_S" in ast.unparse(_handler())
+def test_the_route_reports_this_echos_seconds():
+    assert "em_identify.seconds(live.capabilities)" in ast.unparse(_handler())
 
 
 def test_the_capability_property_reads_the_register_list():

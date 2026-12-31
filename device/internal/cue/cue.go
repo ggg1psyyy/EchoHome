@@ -259,3 +259,27 @@ func IntercomRing(sampleRate int, volumeGain float64) []float64 {
 	}
 	return out
 }
+
+// identifyMS is one chime's length, inside the 1.2 s from one to the next.
+const identifyMS = 3*150 + 2*50
+
+// IdentifyChime is one chime of an Echo saying where it is: three quick rising
+// notes. High and struck, with the harmonic note adds, because that is what an
+// ear can point to. volumeGain is as VolumeCue's.
+func IdentifyChime(sampleRate int, volumeGain float64) []float64 {
+	if volumeGain <= 0 {
+		return nil
+	}
+	volumeGain = math.Min(volumeGain, 1)
+	fs := float64(sampleRate)
+	amp := math.Pow(10, volumePeakDB/20.0) * 32768.0 * volumeGain
+	gap := make([]float64, int(fs*0.05))
+	var out []float64
+	for i, hz := range []float64{1047, 1319, 1568} { // C6 E6 G6
+		if i > 0 {
+			out = append(out, gap...)
+		}
+		out = append(out, note(fs, hz, 150, amp)...)
+	}
+	return out
+}

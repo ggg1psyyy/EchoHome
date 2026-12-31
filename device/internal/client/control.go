@@ -1359,10 +1359,13 @@ func capabilities() []string {
 	// since the device cannot ask.
 	//
 	// "identify_ring": this firmware handles the identify message (#860) by
-	// taking the whole ring for 30 s, above turns, replies, the mute ring and
+	// taking the whole ring for 45 s, above turns, replies, the mute ring and
 	// the volume arc. There is no fallback on a firmware without it: the
 	// dashboard shows the control disabled. The mute button's own LED is a
 	// separate GPIO and keeps showing mute.
+	//
+	// "identify_sound": for the last 15 of those seconds it chimes as well, and
+	// a press of the action button ends it. Without it the ring alone, 30 s.
 	//
 	// "sendspin": this firmware can be a Sendspin player (internal/sendspin),
 	// switched by sendspinEnabled. Whether it is running, and paired, is the
@@ -1400,7 +1403,7 @@ func capabilities() []string {
 	caps := []string{"speaker", "leds", "led_anim", "buttons",
 		"aec_hw_ref", "oww_local_only", "output_chain", "volume_cue", "remote_volume_arc",
 		"response_level", "wake_mic", "pairing",
-		"sendspin", "sendspin_owned", "identify_ring", "incubator_satellite", "incubator_mdns", "incubator_standalone", "esphome_server", "esphome_noise"}
+		"sendspin", "sendspin_owned", "identify_ring", "identify_sound", "incubator_satellite", "incubator_mdns", "incubator_standalone", "esphome_server", "esphome_noise"}
 	if MicUnavailable() == "" {
 		caps = append(caps, "mic", "incubator_calls", "incubator_wake", "incubator_ring", "incubator_monitor")
 	}

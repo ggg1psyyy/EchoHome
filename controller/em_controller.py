@@ -651,7 +651,7 @@ class Device:
 
 
     async def identify(self):
-        """Ask the Echo to take its whole ring for 30s (identify_ring, #860)."""
+        """Ask the Echo to show, then sound, which it is (identify_ring, #860)."""
         await self.send_control({"type": "identify"})
 
 

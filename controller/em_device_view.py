@@ -217,8 +217,8 @@ def merge_device(row, boot: dict | None = None) -> dict:
         # than no toggle, because it looks like the feature is broken.
         # Separate from shadow: firmware in the field scores and reports without
         # being able to act on it; offered "on", it would never answer.
-        # Gates the dashboard's Identify button (#860); disabled with the reason, not silent.
-        "identifyRingCapable": getattr(live, "identify_ring_capable", False) if live else False,
+        "identifyRingCapable": getattr(live, "identify_ring_capable", False) if live else False,  # gates the Identify button (#860)
+        "identifySoundCapable": "identify_sound" in (getattr(live, "capabilities", None) or []),
         "incubatorSatelliteCapable": "incubator_satellite" in (getattr(live, "capabilities", None) or []) if live else False,
         "incubatorStandaloneCapable": em_incubator.STANDALONE_CAPABILITY in (getattr(live, "capabilities", None) or []) if live else False,
         "esphomeServerCapable": "esphome_server" in (getattr(live, "capabilities", None) or []) if live else False,

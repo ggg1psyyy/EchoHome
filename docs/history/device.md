@@ -1452,6 +1452,10 @@ Volume persists through reboots **controller-side**: every device `volume_state`
     Radar had 240 and no direction until 2026-12-30, when Wil saw its action
     button between LEDs 7 and 8: 225 there too, with biscuit's microphones
     (EchoMuse 73a63bb, #1475). No raw radar capture exists.
+- **2026-12-31: Identify also sounds, and can be stopped** (the owner). It was
+  30 s of flashing that nothing ended and that says nothing of an Echo out of
+  sight. Now 30 s of light, 15 s of light and chime; the action button ends it.
+  The setup tool is not told of that press, so its Identify stays clickable.
 - **2026-12-29: a press during an announcement starts a call, and stays so**
   (the owner). EchoMuse's now stops the announcement (6a7a2fc, #1464), which is
   the more logical, but Voice Incubator's own firmware for the Voice PE starts

@@ -297,6 +297,11 @@ func main() {
 	setMultiTapDispatch(func(e pkgbuttons.ButtonClickEvent) { dispatchButton(e) })
 	_, err = buttonController.SubscribeToButton(func(event pkgbuttons.ButtonClickEvent) {
 		log.Printf("Button event: clickType=%d down=%v", event.ClickType, event.Down)
+		// First of all: somebody has found the Echo that was flashing.
+		if event.ClickType == pkgbuttons.DotClick && s.IdentifyButton(event.Down) {
+			log.Println("[cmd] action button ended identify — not forwarded")
+			return
+		}
 		// Ahead of the link-down gate: a device that cannot connect is the one
 		// that most needs to ask. The release ending a pairing hold is not
 		// forwarded, so it does not also reach HA as a long press.
@@ -598,6 +603,12 @@ func main() {
 
 	// Identify (#860): the dashboard asks which Echo this is, and the device
 	// takes the whole ring for its own fixed time.
+	// The chime plays at the Echo's volume, but not below identifyMinPercent:
+	// one that is turned down is the one nobody finds.
+	s.SetIdentifySound(func() []float64 {
+		level := max(s.VolumeLevel(), server.PercentToLevel(identifyMinPercent))
+		return cue.IdentifyChime(speakerRate, pcmSpeaker.CueGain(level))
+	}, pcmSpeaker.PlayCue)
 	controlClient.OnIdentify(s.Identify)
 
 	controlClient.OnSendspinToken(sendspinToken)
@@ -1165,6 +1176,9 @@ func applyAecConfig(canceller *aec.Canceller, dataClient *client.DataClient) {
 // benchSpeaker is handed the speaker at startup; set only in bench builds
 // (play_bench.go).
 var benchSpeaker func(*speaker.PcmSpeaker)
+
+// identifyMinPercent is the least volume Identify's chime plays at.
+const identifyMinPercent = 60
 
 // playVolumeCue previews the newly selected device volume. PlayCue is mixed
 // after software volume (so wake sounds can stay absolute), therefore these

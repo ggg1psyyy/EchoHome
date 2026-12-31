@@ -101,7 +101,8 @@ number.
 | `mute_ring_off` | where the mute button lights itself | Can leave the ring dark while muted; the setting is the Echo's own (HA switch) |
 | `response_level` | always | Boosts the voice plane by `responseLevel` (0 / +6 / +12 dB), capped at unity with the volume |
 | `wake_mic` | always | Hears on the microphone `wakeMic` names (0 the board's default, 1..N an edge mic); the Echo's own select in HA, which a push only seeds |
-| `identify_ring` | always | Takes the whole ring for 30s on `identify` |
+| `identify_ring` | always | Takes the whole ring on `identify` |
+| `identify_sound` | always | That lasts 45s and chimes for the last 15, and a press of the action button ends it. Without it: the ring alone, for 30s |
 | `pairing` | always | Asks to pair when its owner holds the action button 7s with no controller link or one over plain |
 | `sendspin` | always | Can be a Sendspin player for Music Assistant (port 8928, `_sendspin._tcp`); nothing of it crosses the controller |
 | `sendspin_owned` | always | Owns `sendspinEnabled`, also an HA switch on its own ESPHome device (refused there until paired), and plays with no controller. A pushed value counts when it differs from the last one pushed: the last change of the two wins. Pairing, the token and `sendspinUnpaired` stay the controller's |
@@ -171,7 +172,7 @@ ignores them (logged at debug).
 | `config` | `ConfigMessage` fields | Push configuration (below) |
 | `incubator_satellite` | `enabled`, `name`, `mac`, `port`, `monitor`, `standalone` | Run the satellite under the identity the app knows the Echo by, on `port` (outside 1-65535: 6055). Sent to firmware announcing `incubator_satellite`, on connect and on change; an identical message keeps the running satellite and its app. EchoHome sends `monitor` false (live listening is the Echo's own switch) and `standalone` true wherever the firmware announces `incubator_standalone` |
 | `led_anim` / `leds` | `{pattern, colors, periodMs, ttlSec}` / `leds[]` | A scene's animation spec (only with `led_anim`); a frame, used to clear the ring |
-| `identify` | — | Take the whole ring for 30s (only with `identify_ring`); a second one extends it |
+| `identify` | — | Take the whole ring (only with `identify_ring`), then chime too (`identify_sound`); a second one starts the time over |
 | `wifi_scan` | — | Scan; answered with `wifi_scan_result` |
 | `wifi_change` / `wifi_commit` | `ssid`, `ssid_hex?`, `psk` / — | Switch WiFi with automatic rollback; commit finalises |
 | `shell_open` / `shell_close` | `pty?` | Dial `/shell` (`pty:true` interactive) / close it |

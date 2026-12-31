@@ -277,8 +277,7 @@ async def _post_identify(request: web.Request) -> web.Response:
     """
     POST /api/devices/{id}/identify
 
-    Asks this Echo to take its whole ring for em_identify.DURATION_S so a
-    person can match the dashboard row to the device in front of them (#860).
+    Asks this Echo to take its whole ring, and then to chime, so a person can match the dashboard row to the device in front of them (#860).
     The firmware owns the layer and the timer. Refused, with the reason, only
     when the Echo is offline or its firmware lacks identify_ring.
     """
@@ -292,7 +291,7 @@ async def _post_identify(request: web.Request) -> web.Response:
         return em_http.error(verdict, em_identify.MESSAGES[verdict],
                              em_identify.STATUS[verdict])
     await live.identify()
-    return em_http.ok({"device_id": device_id, "seconds": em_identify.DURATION_S})
+    return em_http.ok({"device_id": device_id, "seconds": em_identify.seconds(live.capabilities)})
 
 
 @auth.require_auth

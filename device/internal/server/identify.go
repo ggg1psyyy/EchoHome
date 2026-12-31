@@ -8,11 +8,18 @@ import (
 	"github.com/wilbowes/EchoMuse/pkg/led"
 )
 
-// identifyDuration is how long the Echo flashes when the dashboard asks.
-// The device owns it: no controller failure can leave the ring held.
-const identifyDuration = 30 * time.Second
+// How long the Echo flashes when the dashboard asks: identifyQuiet with the
+// ring alone, then with a chime as well, for an Echo that is out of sight (the
+// owner, 2026-12-31). The device owns it: no controller failure can leave the
+// ring held. A press of the action button ends it at any time.
+const (
+	identifyQuiet    = 30 * time.Second
+	identifyDuration = 45 * time.Second
+)
 
 const (
+	identifyChimeEvery = 1200 * time.Millisecond // two pulses of the ring
+
 	identifyPeriod = 600 * time.Millisecond
 	identifyTick   = 50 * time.Millisecond
 )
@@ -35,6 +42,23 @@ type identifyState struct {
 	active   bool
 	start    time.Time
 	deadline time.Time
+	chimeAt  time.Time // the next chime
+	quiet    bool      // no chime has played, so there is none to stop
+
+	// render makes one chime and play sounds it, nil stopping one (cmd gives
+	// both). Apart, because rendering asks for the volume, whose lock may be
+	// held by a painter waiting on identifyMu.
+	render func() []float64
+	play   func([]float64)
+
+	swallow bool // the press that ended it: its release goes nowhere either
+}
+
+// SetIdentifySound gives Identify its chime.
+func (s *Server) SetIdentifySound(render func() []float64, play func([]float64)) {
+	s.identifyMu.Lock()
+	s.identify.render, s.identify.play = render, play
+	s.identifyMu.Unlock()
 }
 
 func (s *Server) identifyActive() bool {
@@ -89,13 +113,15 @@ func identifyFrame(phase float64) []led.Led {
 	return frame
 }
 
-// Identify is the dashboard's request: the ring for identifyDuration.
-func (s *Server) Identify() { s.StartIdentify(identifyDuration) }
+// Identify is the dashboard's request: the ring for identifyDuration, the chime
+// from identifyQuiet on.
+func (s *Server) Identify() { s.StartIdentify(identifyQuiet, identifyDuration) }
 
-// StartIdentify takes the whole ring for d. Asked again while running it only
-// moves the deadline, so the pulse keeps its phase (a restart reads as a
-// flicker, the repeating-gif bug the link pulse once had).
-func (s *Server) StartIdentify(d time.Duration) {
+// StartIdentify takes the whole ring for d, with the chime after quiet. Asked
+// again while running it starts the times over and not the pulse, which keeps
+// its phase (a restart reads as a flicker, the repeating-gif bug the link pulse
+// once had).
+func (s *Server) StartIdentify(quiet, d time.Duration) {
 	s.ledMu.Lock()
 	lc := s.ledController
 	s.ledMu.Unlock()
@@ -105,20 +131,22 @@ func (s *Server) StartIdentify(d time.Duration) {
 
 	now := time.Now()
 	s.identifyMu.Lock()
+	defer s.identifyMu.Unlock()
+	s.identify.deadline = now.Add(d)
+	s.identify.chimeAt = now.Add(quiet)
 	if s.identify.active {
-		s.identify.deadline = now.Add(d)
-		s.identifyMu.Unlock()
+		s.hushIdentify()
 		return
 	}
 	s.identify.gen++
 	s.identify.active = true
 	s.identify.start = now
-	s.identify.deadline = now.Add(d)
+	s.identify.quiet = true
 	gen, start := s.identify.gen, now
-	s.identifyMu.Unlock()
 
 	// Painted before the goroutine's first tick, on the raw controller: the
-	// gate is already closed to everyone else.
+	// gate is already closed to everyone else. Every identify frame is painted
+	// under identifyMu, so none can land after StopIdentify gave the ring back.
 	if err := lc.SetLEDs(identifyFrame(0)...); err != nil {
 		log.Printf("identify LED set failed: %v", err)
 	}
@@ -134,19 +162,82 @@ func (s *Server) runIdentify(gen uint64, start time.Time, lc led.Controller) {
 			s.identifyMu.Unlock()
 			return
 		}
-		if time.Now().After(s.identify.deadline) {
+		now := time.Now()
+		if now.After(s.identify.deadline) {
 			s.identify.active = false
+			s.hushIdentify()
 			s.identifyMu.Unlock()
 			s.finishIdentify()
 			return
 		}
-		s.identifyMu.Unlock()
-
 		phase := math.Mod(float64(time.Since(start))/float64(identifyPeriod), 1)
 		if err := lc.SetLEDs(identifyFrame(phase)...); err != nil {
 			log.Printf("identify LED set failed: %v", err)
 		}
+		// Only a chime that has room to finish.
+		render := s.identify.render
+		due := render != nil && !now.Before(s.identify.chimeAt) &&
+			!now.Add(identifyChimeEvery).After(s.identify.deadline)
+		if due {
+			s.identify.chimeAt = s.identify.chimeAt.Add(identifyChimeEvery)
+		}
+		s.identifyMu.Unlock()
+		if due {
+			s.chimeIdentify(gen, now, render())
+		}
 	}
+}
+
+// chimeIdentify sounds a chime that was due at now, unless identify has ended
+// or been asked for again while it was rendered.
+func (s *Server) chimeIdentify(gen uint64, now time.Time, chime []float64) {
+	s.identifyMu.Lock()
+	defer s.identifyMu.Unlock()
+	if s.identify.gen != gen || !s.identify.active || s.identify.chimeAt.After(now.Add(identifyChimeEvery)) {
+		return
+	}
+	s.identify.quiet = false
+	s.identify.play(chime)
+}
+
+// hushIdentify stops a chime that may be sounding. identifyMu held.
+func (s *Server) hushIdentify() {
+	if !s.identify.quiet && s.identify.play != nil {
+		s.identify.play(nil)
+	}
+	s.identify.quiet = true
+}
+
+// StopIdentify ends it early, light and sound; false when it was not running.
+func (s *Server) StopIdentify() bool {
+	s.identifyMu.Lock()
+	if !s.identify.active {
+		s.identifyMu.Unlock()
+		return false
+	}
+	s.identify.active = false
+	s.hushIdentify()
+	s.identifyMu.Unlock()
+	s.finishIdentify()
+	return true
+}
+
+// IdentifyButton takes the action button while the Echo identifies itself: the
+// press ends it and does nothing else, and nor does its release. False leaves
+// the event to its usual path.
+func (s *Server) IdentifyButton(down bool) bool {
+	if down {
+		stopped := s.StopIdentify()
+		s.identifyMu.Lock()
+		s.identify.swallow = stopped
+		s.identifyMu.Unlock()
+		return stopped
+	}
+	s.identifyMu.Lock()
+	defer s.identifyMu.Unlock()
+	was := s.identify.swallow
+	s.identify.swallow = false
+	return was
 }
 
 // finishIdentify hands the ring to whoever owns it underneath. A volume arc

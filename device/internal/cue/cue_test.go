@@ -262,3 +262,25 @@ func writeWAV(path string, samples []float64, fs int) error {
 	u32(uint32(len(data)))
 	return os.WriteFile(path, append(h, data...), 0o644)
 }
+
+func TestIdentifyChimeFitsItsTurnAndFollowsTheVolume(t *testing.T) {
+	loud, quiet := IdentifyChime(48000, 1), IdentifyChime(48000, 0.5)
+	if ms := len(loud) * 1000 / 48000; ms != identifyMS || ms >= 1200 {
+		t.Errorf("%d ms long, want %d and under the 1.2 s between two", ms, identifyMS)
+	}
+	peak := func(b []float64) (p float64) {
+		for _, v := range b {
+			p = math.Max(p, math.Abs(v))
+		}
+		return p
+	}
+	if p := peak(loud); p < 16000 || p > 32767 {
+		t.Errorf("peak %.0f at full volume", p)
+	}
+	if r := peak(quiet) / peak(loud); math.Abs(r-0.5) > 0.01 {
+		t.Errorf("half the gain gave %.2f of the peak", r)
+	}
+	if IdentifyChime(48000, 0) != nil {
+		t.Error("a chime at no gain")
+	}
+}

@@ -1385,6 +1385,7 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
   const [deleting, setDeleting] = useState(false);
   const [pairing, setPairing] = useState(false);
   const [identifying, setIdentifying] = useState(false);
+  const identifyTimer = useRef(null);
   const [identifyNote, setIdentifyNote] = useState('');
   const fileInputRef = useRef(null);
   const state = deviceState(device);
@@ -1482,8 +1483,10 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
   }
 
   async function doIdentify() {
-    // Flashes this Echo's whole ring for 30s (#860) so a row can be matched to
-    // the device in front of you. The firmware takes it above everything else,
+    // Flashes this Echo's whole ring (#860) so a row can be matched to the
+    // device in front of you; after 30s it chimes as well for 15. A press of
+    // its button ends it, which this page is not told, so the button here stays
+    // usable and starts it over. The firmware takes it above everything else,
     // muted or mid-turn included. The controller refuses with a reason only
     // when the Echo is offline or its firmware lacks identify_ring, and the
     // reason is shown, never swallowed: a button that appears to work and
@@ -1492,7 +1495,8 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
     setIdentifyNote('');
     try {
       const r = await API.post(`/api/devices/${device.device_id}/identify`, {});
-      setTimeout(() => setIdentifying(false), (r.seconds || 30) * 1000);
+      clearTimeout(identifyTimer.current);
+      identifyTimer.current = setTimeout(() => setIdentifying(false), (r.seconds || 30) * 1000);
     } catch(e) {
       setIdentifyNote(e.error || 'Identify failed');
       setIdentifying(false);
@@ -1802,8 +1806,10 @@ function Detail({ device, token, onClose, onApprove, isAdmin, globalConfig, onDe
               </div>
               {isAdmin && device.approved && device.connected && !confirmDelete && (
                 <span title={!device.identifyRingCapable ? 'This firmware cannot flash its ring on request'
-                              : 'Flash this Echo\u2019s ring for 30 seconds so you can find it'}>
-                  <Pill small disabled={identifying || !device.identifyRingCapable} onClick={doIdentify}>
+                              : device.identifySoundCapable
+                                ? 'Flash this Echo\u2019s ring for 30 seconds, then flash and chime for 15. Press the button on the Echo to stop it; click here again to start over.'
+                                : 'Flash this Echo\u2019s ring for 30 seconds so you can find it'}>
+                  <Pill small disabled={!device.identifyRingCapable} onClick={doIdentify}>
                     {identifying ? 'Flashing\u2026' : 'Identify'}
                   </Pill>
                 </span>

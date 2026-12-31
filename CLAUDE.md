@@ -152,7 +152,7 @@ updated):
   lists them (`internal/client/control.go`, `capabilities()`): `speaker`,
   `leds`, `led_anim`, `buttons`, `aec_hw_ref`, `oww_local_only`,
   `output_chain`, `volume_cue`, `remote_volume_arc`, `response_level`,
-  `wake_mic`, `pairing`, `sendspin`, `identify_ring`, `incubator_satellite`,
+  `wake_mic`, `pairing`, `sendspin`, `identify_ring`, `identify_sound`, `incubator_satellite`,
   `incubator_mdns`, `incubator_standalone`, `esphome_server`, `esphome_noise`,
   `sendspin_owned`;
   with a readable mic `mic`, `incubator_calls`, `incubator_wake`,

@@ -227,6 +227,10 @@ measured `RadiusMm` only (all three), never after a press, over playback or
 when unclear. It never chooses the microphone. Both Dots' LEDs straddle the
 hours (`RingLED0` 225, 195): between two LEDs, both light (`directionLift`).
 
+Identify (`server/identify.go`) is the ring's top layer: 30 s of violet, then
+15 s with a chime, never under 60% volume. **The action button ends it and does
+nothing else**, ahead of the pairing hold and the multi-tap count.
+
 The satellite paints its own states; idle is the LED Ring light (`cmd/ledring.go`,
 `ledring.json`), repainted after anything that clears the ring. With a
 controller, `led_anim` scenes animate locally (`internal/server/animator.go`);

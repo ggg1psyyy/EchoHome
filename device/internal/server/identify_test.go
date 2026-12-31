@@ -1,6 +1,8 @@
 package server
 
 import (
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,9 +32,9 @@ func anyFrame(r *recordingRing, from int, match func(led.Led) bool) bool {
 	return false
 }
 
-func TestIdentifyLastsThirtySeconds(t *testing.T) {
-	if identifyDuration != 30*time.Second {
-		t.Fatalf("identifyDuration = %v, want 30s", identifyDuration)
+func TestIdentifyIsThirtySecondsOfLightThenFifteenWithSound(t *testing.T) {
+	if identifyQuiet != 30*time.Second || identifyDuration != 45*time.Second {
+		t.Fatalf("quiet %v of %v, want 30s of 45s", identifyQuiet, identifyDuration)
 	}
 }
 
@@ -40,7 +42,7 @@ func TestIdentifyPaintsTheWholeRingViolet(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 
-	s.StartIdentify(200 * time.Millisecond)
+	s.StartIdentify(time.Hour, 200*time.Millisecond)
 
 	frames := ring.allFrames()
 	if len(frames) == 0 {
@@ -75,7 +77,7 @@ func TestIdentifyFrameIsAPulse(t *testing.T) {
 func TestIdentifyHoldsAgainstControllerPaintsButRecordsThem(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
-	s.StartIdentify(300 * time.Millisecond)
+	s.StartIdentify(time.Hour, 300*time.Millisecond)
 	from := len(ring.allFrames())
 
 	s.SetLEDs(frame(1, 2, 3), nil) // a turn or reply frame
@@ -96,7 +98,7 @@ func TestIdentifyOverridesTheMuteRing(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 	s.mute.muted = true
-	s.StartIdentify(300 * time.Millisecond)
+	s.StartIdentify(time.Hour, 300*time.Millisecond)
 	from := len(ring.allFrames())
 
 	s.mute.showMuteLEDs()
@@ -114,7 +116,7 @@ func TestIdentifyOverridesTheMuteRing(t *testing.T) {
 func TestIdentifyOverridesTheVolumeArcButTheLevelStillApplies(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
-	s.StartIdentify(300 * time.Millisecond)
+	s.StartIdentify(time.Hour, 300*time.Millisecond)
 	from := len(ring.allFrames())
 
 	s.volume.showLEDs(volumeMax)
@@ -131,7 +133,7 @@ func TestIdentifyOverridesTheVolumeArcButTheLevelStillApplies(t *testing.T) {
 func TestIdentifyOverridesFlashAndListening(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
-	s.StartIdentify(300 * time.Millisecond)
+	s.StartIdentify(time.Hour, 300*time.Millisecond)
 	from := len(ring.allFrames())
 
 	s.Flash(200, 200, 200, 20*time.Millisecond)
@@ -168,7 +170,7 @@ func TestIdentifyHandsTheRingBack(t *testing.T) {
 			s := testServer(ring)
 			s.mute.muted = c.muted
 			s.SetLinkDown(c.linkDown)
-			s.StartIdentify(60 * time.Millisecond)
+			s.StartIdentify(time.Hour, 60*time.Millisecond)
 			s.SetLEDs(frame(60, 10, 0), nil)
 			if c.volume {
 				s.volume.showLEDs(volumeMax)
@@ -191,7 +193,7 @@ func TestUnmutingDuringIdentifyDoesNotLeaveTheRingRed(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 	s.mute.muted = true
-	s.StartIdentify(60 * time.Millisecond)
+	s.StartIdentify(time.Hour, 60*time.Millisecond)
 
 	s.mute.muted = false
 	s.mute.clearLEDs()
@@ -208,10 +210,10 @@ func TestIdentifyAgainExtendsWithoutRestarting(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 
-	s.StartIdentify(100 * time.Millisecond)
+	s.StartIdentify(time.Hour, 100*time.Millisecond)
 	gen := s.identify.gen
 	time.Sleep(60 * time.Millisecond)
-	s.StartIdentify(100 * time.Millisecond)
+	s.StartIdentify(time.Hour, 100*time.Millisecond)
 	if s.identify.gen != gen {
 		t.Fatal("a repeat request started a second flash")
 	}
@@ -230,7 +232,7 @@ func TestIdentifyStopsPaintingWhenItEnds(t *testing.T) {
 	ring := &recordingRing{}
 	s := testServer(ring)
 
-	s.StartIdentify(40 * time.Millisecond)
+	s.StartIdentify(time.Hour, 40*time.Millisecond)
 	time.Sleep(150 * time.Millisecond)
 	n := len(ring.allFrames())
 	time.Sleep(150 * time.Millisecond)
@@ -239,7 +241,7 @@ func TestIdentifyStopsPaintingWhenItEnds(t *testing.T) {
 	}
 
 	// A fresh run after the first ended is its own flash, and also ends.
-	s.StartIdentify(40 * time.Millisecond)
+	s.StartIdentify(time.Hour, 40*time.Millisecond)
 	if !s.identifyActive() {
 		t.Fatal("second identify did not start")
 	}
@@ -256,7 +258,7 @@ func TestGatedLEDIsNilBeforeTheHardwareIsReady(t *testing.T) {
 	if lc := s.gatedLED(); lc != nil {
 		t.Fatalf("gatedLED() = %v, want nil", lc)
 	}
-	s.StartIdentify(10 * time.Millisecond) // must not panic
+	s.StartIdentify(time.Hour, 10*time.Millisecond) // must not panic
 }
 
 func TestTheGateOnlyDropsWritesWhileIdentifyIsActive(t *testing.T) {
@@ -273,4 +275,99 @@ func TestTheGateOnlyDropsWritesWhileIdentifyIsActive(t *testing.T) {
 	if err != nil || n != 12 {
 		t.Fatalf("GetNumLEDs = %d, %v", n, err)
 	}
+}
+
+// chimes records what Identify plays: true a chime, false a stop.
+type chimes struct {
+	mu  sync.Mutex
+	got []bool
+}
+
+func (c *chimes) attach(s *Server) {
+	s.SetIdentifySound(func() []float64 { return []float64{1} }, func(b []float64) {
+		c.mu.Lock()
+		c.got = append(c.got, b != nil)
+		c.mu.Unlock()
+	})
+}
+
+func (c *chimes) all() []bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return append([]bool(nil), c.got...)
+}
+
+func TestIdentifyChimesOnlyAfterTheQuietPart(t *testing.T) {
+	s, c := testServer(&recordingRing{}), &chimes{}
+	c.attach(s)
+	s.StartIdentify(300*time.Millisecond, 300*time.Millisecond+2*identifyChimeEvery+100*time.Millisecond)
+	time.Sleep(200 * time.Millisecond)
+	if got := c.all(); len(got) != 0 {
+		t.Fatalf("a sound in the quiet part: %v", got)
+	}
+	time.Sleep(200*time.Millisecond + 2*identifyChimeEvery + 200*time.Millisecond)
+	// Two whole chimes fit; then the end stops whatever is left.
+	if got := c.all(); !slices.Equal(got, []bool{true, true, false}) {
+		t.Fatalf("played %v, want two chimes and a stop", got)
+	}
+	if s.identifyActive() {
+		t.Fatal("still running after its time")
+	}
+}
+
+func TestAPressEndsIdentifyAndDoesNothingElse(t *testing.T) {
+	for _, quiet := range []time.Duration{0, time.Hour} { // sounding, and light only
+		ring := &recordingRing{}
+		s, c := testServer(ring), &chimes{}
+		c.attach(s)
+		s.StartIdentify(quiet, time.Hour)
+		time.Sleep(120 * time.Millisecond)
+		if !s.IdentifyButton(true) || !s.IdentifyButton(false) {
+			t.Fatal("the press or its release went on to its usual path")
+		}
+		if s.identifyActive() {
+			t.Fatal("the press did not end it")
+		}
+		got := c.all()
+		if quiet == 0 && !slices.Equal(got, []bool{true, false}) {
+			t.Fatalf("played %v, want a chime and its stop", got)
+		}
+		if quiet != 0 && len(got) != 0 {
+			t.Fatalf("played %v with no chime due", got)
+		}
+		from := len(ring.allFrames())
+		time.Sleep(120 * time.Millisecond)
+		if anyFrame(ring, from, isViolet) || isViolet(ring.last()) {
+			t.Fatal("the ring still shows identify")
+		}
+		if s.IdentifyButton(true) || s.IdentifyButton(false) {
+			t.Fatal("the next press was taken too")
+		}
+	}
+}
+
+func TestAReleaseFromBeforeIdentifyIsNotTaken(t *testing.T) {
+	s := testServer(&recordingRing{})
+	if s.IdentifyButton(true) {
+		t.Fatal("a press was taken with nothing running")
+	}
+	s.StartIdentify(time.Hour, time.Hour)
+	if s.IdentifyButton(false) {
+		t.Fatal("the release of an earlier press was taken")
+	}
+	s.StopIdentify()
+}
+
+// Asked again while it sounds, it is quiet again: the times start over.
+func TestIdentifyAgainStartsWithTheQuietPart(t *testing.T) {
+	s, c := testServer(&recordingRing{}), &chimes{}
+	c.attach(s)
+	s.StartIdentify(0, time.Hour)
+	time.Sleep(120 * time.Millisecond)
+	s.StartIdentify(time.Hour, 2*time.Hour)
+	time.Sleep(identifyChimeEvery + 100*time.Millisecond)
+	if got := c.all(); !slices.Equal(got, []bool{true, false}) {
+		t.Fatalf("played %v, want one chime and its stop", got)
+	}
+	s.StopIdentify()
 }
