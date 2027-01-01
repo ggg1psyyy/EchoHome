@@ -154,6 +154,11 @@ func applySendspinConfig(spk *speaker.PcmSpeaker, cc *client.ControlClient, vol 
 			Product:   board.IDOf(board.Current()),
 			Version:   client.Version,
 			Unpaired:  unpaired,
+			// emOS may start us before there is a network (2027.1.0 on).
+			Announce: func(instance, service string, port int, txt []string) func() {
+				return announce("sendspin", instance, service, instance+"-ss", port,
+					func() []string { return txt }, nil)
+			},
 		})
 		if err == nil {
 			// Before Start: a server can connect and command the volume at once.

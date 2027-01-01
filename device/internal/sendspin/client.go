@@ -41,6 +41,11 @@ type Config struct {
 	// sample values back and so needs a lossless codec; the device leaves
 	// it nil.
 	Codecs []string
+	// Announce, when set, keeps the player's mDNS record on the network until
+	// the func it returns withdraws it. The device gives its own, which waits
+	// for an address and follows a changed one; the record zeroconf registers
+	// here needs the network to be up at Start.
+	Announce func(instance, service string, port int, txt []string) (withdraw func())
 }
 
 // Client is the device's Sendspin player. Servers connect to it (the spec's
@@ -67,8 +72,8 @@ type Client struct {
 	// moves it (Wil, 2026-09-30).
 	onVolume func(v int)
 
-	srv  *http.Server
-	mdns *zeroconf.Server
+	srv      *http.Server
+	withdraw func() // takes the mDNS record back
 }
 
 // New loads (or creates) the device's Sendspin identity. It does not listen
@@ -118,7 +123,8 @@ func (c *Client) changed() {
 	}
 }
 
-// Start listens and advertises. It returns once both are up.
+// Start listens and advertises. With Config.Announce the record may follow
+// later, when the network does.
 func (c *Client) Start() error {
 	ln, err := net.Listen("tcp", ":"+strconv.Itoa(c.cfg.Port))
 	if err != nil {
@@ -155,11 +161,16 @@ func (c *Client) Start() error {
 	c.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go c.srv.Serve(ln)
 
-	c.mdns, err = zeroconf.Register(c.cfg.Instance, serviceType, "local.", c.cfg.Port,
-		[]string{"path=" + Path, "name=" + c.cfg.Name}, nil)
-	if err != nil {
-		c.srv.Close()
-		return fmt.Errorf("mDNS: %w", err)
+	txt := []string{"path=" + Path, "name=" + c.cfg.Name}
+	if c.cfg.Announce != nil {
+		c.withdraw = c.cfg.Announce(c.cfg.Instance, serviceType, c.cfg.Port, txt)
+	} else {
+		m, err := zeroconf.Register(c.cfg.Instance, serviceType, "local.", c.cfg.Port, txt, nil)
+		if err != nil {
+			c.srv.Close()
+			return fmt.Errorf("mDNS: %w", err)
+		}
+		c.withdraw = m.Shutdown
 	}
 	log.Printf("[sendspin] player %q listening on :%d%s", c.cfg.Name, c.cfg.Port, Path)
 	return nil
@@ -192,8 +203,8 @@ func (c *Client) Stop(reason string) {
 		s.sendJSON("client/goodbye", clientGoodbye{Reason: reason}, true)
 		s.ws.Close()
 	}
-	if c.mdns != nil {
-		c.mdns.Shutdown()
+	if c.withdraw != nil {
+		c.withdraw()
 	}
 	if c.srv != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

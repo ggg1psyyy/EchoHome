@@ -1808,6 +1808,22 @@ including why hashing is worth it when deleting the file defeats it, is in
   Upstream 0d6df75 (after 0.3.2) keeps a session through an mDNS removal
   and reconnects to the last address.
 
+## emOS without a network (2027.1.0, 2027-01-01)
+
+- **emOS 2027.1.0-ea.1 starts the firmware after two minutes with no network**
+  (its `net_wait`; 0.12 waited for ever). A router slower than the Echo after a
+  power cut is enough. Read through for it, not run on an Echo: the ESPHome and
+  satellite records already wait for an address (`cmd/mdns.go`), a pending WiFi
+  change is undone by us at the start and no longer by init, the DHCP wrapper
+  goes in with no client running. The Sendspin player did not: it registered
+  its record once, failed without an address and stayed off until the next
+  config push. It uses `announce` now, which also follows a changed address.
+- The setup tool accepts that release as it is: version order, trial support.
+  EchoMuse's firmware is not needed for it; "firmware first" in its notes is for
+  new WiFi from a phone (660b85706), which EchoHome does not have. Taking that:
+  offer it only without WiFi, never because no controller answers, since ours
+  is stopped on purpose.
+
 ## The Echo's ESPHome device (`internal/esphome`, `cmd/esphome.go`)
 
 - 2026-11-19: the device reports its WiFi chip's factory MAC
