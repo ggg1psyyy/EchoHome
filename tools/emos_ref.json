@@ -1,14 +1,14 @@
 {
   "_about": "emOS is EchoMuse's (wilbowes/EchoMuse, emos/, by Wil Bowes and the EchoMuse contributors). EchoHome's tests read these files, at this commit, where its code must agree with emOS; tools/fetch_emos_ref.py fetches them into .emos-ref/. Move the pin with the emOS release the setup tool installs: change commit and tag, then run it with --update.",
   "repo": "wilbowes/EchoMuse",
-  "tag": "emos-v0.12",
-  "commit": "b6486ea2aecbe623837643b58d49b58059caefc3",
+  "tag": "emos-v2027.1.0-ea.1",
+  "commit": "201113777f78afd12b11bc5a5c791985e167f957",
   "files": {
     "emos/mkboot.py": "e581c92ff11b4de4355f26f462893c9a0e1f3e84fe70903453d861926475b11f",
-    "emos/init/init.c": "a5aa2d25ac6cafde9f54cee4405ab17fa7dfe2ec5ecefabd4517a28b72c5197e",
-    "emos/init/trialcheck.c": "8cfa12d95fa2bdfec065f83e68b5732f73d1a7b2bf4a618c6e6c2257fbc045f4",
+    "emos/init/init.c": "0cd7f01778fbe94af546e8414c3906e13997d3b35e5346c20d12caaec9945be5",
+    "emos/init/trialcheck.c": "ccd2ebb64fdbc14d723b54faf8d2ceac5eaaa235b39d0da8f04981aecae05a9e",
     "emos/tools/emconsole.py": "d73cc5ac7aa5a81373f3d366e8882eb1deeb8cf4e7a0fc0df5abef847a9098ec",
     "emos/init/pwcheck.c": "78d44acfc4116ad669ed7952914cb05e90947eac72bbcc25a133a1742daaad75",
-    ".github/workflows/emos-release.yml": "2c636718cedef1a7666b9caf21098741f71f32351741d4067959a81bd0796d51"
+    ".github/workflows/emos-release.yml": "7e9bd48502b83781ab28aa34873d5399c25253c00595ade3b5a0ae4a33189dcf"
   }
 }

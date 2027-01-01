@@ -1812,12 +1812,16 @@ including why hashing is worth it when deleting the file defeats it, is in
 
 - **emOS 2027.1.0-ea.1 starts the firmware after two minutes with no network**
   (its `net_wait`; 0.12 waited for ever). A router slower than the Echo after a
-  power cut is enough. Read through for it, not run on an Echo: the ESPHome and
+  power cut is enough. Read through for it: the ESPHome and
   satellite records already wait for an address (`cmd/mdns.go`), a pending WiFi
   change is undone by us at the start and no longer by init, the DHCP wrapper
   goes in with no client running. The Sendspin player did not: it registered
   its record once, failed without an address and stayed off until the next
   config push. It uses `announce` now, which also follows a changed address.
+- **Run on an Echo the same day** (the owner; emOS 2027.1.0-ea.1, firmware
+  v3.0.0-ea.17-3-gd1705906): started with its DHCP address refused, which is no
+  network to init (it asks for an IPv4 address). The ring went to our orange
+  pulse; given the address, it reconnected at once and Music Assistant played.
 - The setup tool accepts that release as it is: version order, trial support.
   EchoMuse's firmware is not needed for it; "firmware first" in its notes is for
   new WiFi from a phone (660b85706), which EchoHome does not have. Taking that:
