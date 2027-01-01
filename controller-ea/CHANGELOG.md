@@ -1,5 +1,24 @@
 # Changelog
 
+## 3.0.0-ea.22 (Early Access)
+
+It offers emOS 2027.1.0-ea.1 and firmware v3.0.0-ea.18, which is ready for it. **Update an Echo's firmware first, then its emOS.** The database is unchanged (still v34).
+
+### New emOS: 2027.1.0-ea.1
+
+- **After two minutes without a network, emOS starts the firmware anyway**, and the ring empties while it waits. Before, it waited for as long as the network was missing.
+- The version numbers now follow the calendar: 2027.1.0 comes after 0.12.
+- **The emOS update rewrites the Echo's boot partition.** Keep the Echo powered until it is back in the setup tool. A power cut during the roughly one second of that write leaves an Echo that needs TWRP, a USB cable and the setup wizard. An image that does not start properly is rolled back by itself after three starts.
+- EchoMuse's notes describe new WiFi from a phone. EchoHome does not have that yet.
+
+### New in the firmware
+
+- **The Sendspin player starts without a network** and appears in Music Assistant once the Echo has an address.
+
+### Improved
+
+- **The dashboard shows when Identify has ended**, also when it was stopped with the button on the Echo. This needs firmware v3.0.0-ea.18; with older firmware it goes by the time, as before.
+
 ## 3.0.0-ea.21 (Early Access)
 
 Identify can now find an Echo you cannot see, and the setup wizard is safer around the boot partition. It offers firmware v3.0.0-ea.17 and emOS v0.12. The database is unchanged (still v34).
